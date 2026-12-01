@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "desk",
+    "name": "সময়রেখা ডেস্ক",
+    "role": "বার্তা বিভাগ",
+    "bio": "সময়রেখা-র বার্তা বিভাগ। এখান থেকে প্রকাশিত প্রতিটি খবর সম্পাদক যাচাই করে প্রকাশ করেন।",
+    "photo": "/assets/img/author-desk.svg",
+    "person": false
+  },
+  {
+    "slug": "editor",
+    "name": "আবু হুরায়রা",
+    "role": "সম্পাদক ও প্রকাশক",
+    "bio": "সময়রেখা-র সম্পাদক ও প্রকাশক।",
+    "photo": "",
+    "person": true
+  },
+  {
+    "slug": "correspondent",
+    "name": "নিজস্ব প্রতিবেদক",
+    "role": "প্রতিবেদক",
+    "bio": "সময়রেখা-র নিজস্ব প্রতিবেদক।",
+    "photo": "/assets/img/author-desk.svg",
+    "person": false
+  }
+]

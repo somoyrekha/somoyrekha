@@ -1,0 +1,142 @@
+[
+  {
+    "slug": "national",
+    "name": "জাতীয়",
+    "nav": true,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "politics",
+    "name": "রাজনীতি",
+    "nav": true,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "economy",
+    "name": "অর্থনীতি",
+    "nav": true,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "country",
+    "name": "সারাদেশ",
+    "nav": true,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "international",
+    "name": "আন্তর্জাতিক",
+    "nav": true,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "sports",
+    "name": "খেলা",
+    "nav": true,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "entertainment",
+    "name": "বিনোদন",
+    "nav": true,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "technology",
+    "name": "প্রযুক্তি",
+    "nav": true,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "opinion",
+    "name": "মতামত",
+    "nav": true,
+    "home": false,
+    "desc": ""
+  },
+  {
+    "slug": "education",
+    "name": "শিক্ষা",
+    "nav": false,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "health",
+    "name": "স্বাস্থ্য",
+    "nav": false,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "lifestyle",
+    "name": "জীবনযাপন",
+    "nav": false,
+    "home": true,
+    "desc": ""
+  },
+  {
+    "slug": "law",
+    "name": "আইন-আদালত",
+    "nav": false,
+    "home": false,
+    "desc": ""
+  },
+  {
+    "slug": "environment",
+    "name": "পরিবেশ",
+    "nav": false,
+    "home": false,
+    "desc": ""
+  },
+  {
+    "slug": "probash",
+    "name": "প্রবাস",
+    "nav": false,
+    "home": false,
+    "desc": ""
+  },
+  {
+    "slug": "religion",
+    "name": "ধর্ম",
+    "nav": false,
+    "home": false,
+    "desc": ""
+  },
+  {
+    "slug": "jobs",
+    "name": "চাকরি",
+    "nav": false,
+    "home": false,
+    "desc": ""
+  },
+  {
+    "slug": "feature",
+    "name": "ফিচার",
+    "nav": false,
+    "home": false,
+    "desc": ""
+  },
+  {
+    "slug": "video",
+    "name": "ভিডিও",
+    "nav": false,
+    "home": false,
+    "desc": ""
+  },
+  {
+    "slug": "photo",
+    "name": "ছবি",
+    "nav": false,
+    "home": false,
+    "desc": ""
+  }
+]

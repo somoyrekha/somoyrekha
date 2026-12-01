@@ -1,0 +1,31 @@
+{
+  "name": "সময়রেখা",
+  "tagline": "সময়ের খবর, সময়মতো",
+  "description": "সময়রেখা — বাংলাদেশ ও বিশ্বের খবর, সময়মতো। জাতীয়, রাজনীতি, অর্থনীতি, খেলা, বিনোদনসহ সব খবর।",
+  "url": "https://somoyrekhabd.com",
+  "domain": "somoyrekhabd.com",
+  "show_samples": false,
+  "ads": true,
+  "editor": "আবু হুরায়রা",
+  "publisher": "আবু হুরায়রা",
+  "address": "খ-৮১/৪, তালেরটেক, খিলক্ষেত, ঢাকা-১২২৯",
+  "phone": "০১৬৪৪৩৯৬২০৩",
+  "email": "admin@somoyrekhabd.com",
+  "news_email": "admin@somoyrekhabd.com",
+  "ads_email": "admin@somoyrekhabd.com",
+  "registration": "",
+  "founded": "২০২৬",
+  "social": {
+    "ফেসবুক": "",
+    "ইউটিউব": "",
+    "এক্স": "",
+    "ইনস্টাগ্রাম": "",
+    "টেলিগ্রাম": "",
+    "হোয়াটসঅ্যাপ": ""
+  },
+  "newsletter_action": "",
+  "onesignal_app_id": "",
+  "ga_id": "",
+  "fb_app_id": "",
+  "breaking_hours": 6
+}

@@ -1,0 +1,110 @@
+# Pages CMS (pagescms.org) — ব্রাউজারে খবর লেখা/এডিট করার জন্য। GitHub দিয়ে লগইন করুন, এই রিপো বাছুন।
+media:
+  input: media
+  output: /media
+content:
+  - name: articles
+    label: প্রকাশিত খবর
+    type: collection
+    path: content/articles
+    format: yaml-frontmatter
+    view:
+      fields: [title, category, published]
+      primary: title
+      sort: [published]
+      default: { sort: published, order: desc }
+    fields: &fields
+      - { name: id, label: আইডি (নম্বর, বদলাবেন না), type: number }
+      - { name: title, label: শিরোনাম, type: string, required: true }
+      - { name: summary, label: সারাংশ (দুই লাইনে), type: text }
+      - name: category
+        label: বিভাগ
+        type: select
+        options:
+          values: [national, politics, economy, country, international, sports, entertainment, technology, opinion, education, health, lifestyle, law, environment, probash, religion, jobs, feature, video, photo]
+      - { name: tags, label: ট্যাগ, type: string, list: true }
+      - name: author
+        label: লেখক
+        type: select
+        options: { values: [desk, editor, correspondent] }
+      - { name: location, label: স্থান (যেমন ঢাকা), type: string }
+      - { name: published, label: প্রকাশের সময়, type: date, options: { time: true } }
+      - { name: updated, label: হালনাগাদের সময়, type: date, options: { time: true } }
+      - { name: image, label: ছবি, type: image }
+      - { name: image_caption, label: ছবির ক্যাপশন, type: string }
+      - { name: image_credit, label: ছবির সূত্র, type: string }
+      - { name: lead, label: প্রথম পাতার প্রধান খবর, type: boolean }
+      - { name: breaking, label: ব্রেকিং, type: boolean }
+      - { name: ai_assisted, label: AI-এর সহায়তা নেওয়া হয়েছে, type: boolean, default: true }
+      - name: sources
+        label: তথ্যসূত্র
+        type: object
+        list: true
+        fields:
+          - { name: title, label: নাম, type: string }
+          - { name: url, label: লিংক, type: string }
+      - name: updates
+        label: ঘটনার সময়রেখা (চলমান খবরে)
+        type: object
+        list: true
+        fields:
+          - { name: time, label: সময়, type: date, options: { time: true } }
+          - { name: text, label: কী ঘটল, type: string }
+      - name: corrections
+        label: সংশোধনী
+        type: object
+        list: true
+        fields:
+          - { name: time, label: সময়, type: date, options: { time: true } }
+          - { name: text, label: কী ঠিক করা হলো, type: string }
+      - { name: body, label: খবর, type: rich-text }
+  - name: drafts
+    label: খসড়া (রিভিউয়ের অপেক্ষায়)
+    type: collection
+    path: drafts
+    format: yaml-frontmatter
+    fields: *fields
+  - name: breaking
+    label: ব্রেকিং টিকার
+    type: file
+    path: data/breaking.json
+    format: json
+    fields:
+      - name: items
+        label: টিকারের লাইন
+        type: object
+        list: true
+        fields:
+          - { name: text, label: লেখা, type: string }
+          - { name: url, label: লিংক (ঐচ্ছিক), type: string }
+          - { name: until, label: কখন পর্যন্ত, type: date, options: { time: true } }
+  - name: gold
+    label: স্বর্ণের দাম
+    type: file
+    path: data/gold.json
+    format: json
+    fields:
+      - { name: source, label: সূত্র, type: string }
+      - { name: date, label: তারিখ, type: string }
+      - name: rows
+        label: দাম (প্রতি ভরি)
+        type: object
+        list: true
+        fields:
+          - { name: name, label: ধরন, type: string }
+          - { name: price, label: দাম (টাকা), type: number }
+  - name: site
+    label: সাইটের তথ্য (নাম, ঠিকানা, ফোন...)
+    type: file
+    path: data/site.json
+    format: json
+  - name: pages
+    label: নীতিমালার পাতা
+    type: collection
+    path: pages
+    format: yaml-frontmatter
+    fields:
+      - { name: title, label: শিরোনাম, type: string }
+      - { name: description, label: বর্ণনা, type: string }
+      - { name: updated, label: হালনাগাদ, type: string }
+      - { name: body, label: লেখা, type: rich-text }
