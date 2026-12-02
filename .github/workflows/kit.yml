@@ -25,7 +25,7 @@ jobs:
       - name: যন্ত্রপাতি
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq poppler-utils librsvg2-bin qpdf zip
+          sudo apt-get install -y -qq poppler-utils librsvg2-bin zip
           pip install -q playwright reportlab
           python -m playwright install --with-deps chromium
       - id: regen
