@@ -61,6 +61,13 @@ def to_dt(v):
     d = dt.datetime.fromisoformat(str(v).strip().replace('Z', '+00:00'))
     return (d if d.tzinfo else d.replace(tzinfo=TZ)).astimezone(TZ)
 
+def smartq(t):
+    """সোজা উদ্ধৃতিচিহ্ন (" ') বাঁকা করে দেয়। সাইটের বাংলা ফন্টে সোজা চিহ্ন দুটোই খোলার চিহ্নের মতো দেখায়।"""
+    if not isinstance(t, str): return t
+    t = re.sub(r'(^|[\s(\[{\u2014\-])"', '\\1\u201c', t); t = t.replace('"', '\u201d')
+    t = re.sub(r"(^|[\s(\[{\u2014\-])'", '\\1\u2018', t); t = t.replace("'", '\u2019')
+    return t
+
 def load_articles():
     arts = []
     d = os.path.join(ROOT, 'content/articles'); os.makedirs(d, exist_ok=True)
@@ -70,6 +77,8 @@ def load_articles():
         if meta.get('draft'): continue
         if meta.get('sample') and not SITE.get('show_samples', False): continue
         a = dict(meta)
+        for k in ('title', 'summary', 'image_caption', 'image_alt'):
+            if a.get(k): a[k] = smartq(a[k])
         a['id'] = int(a.get('id') or re.sub(r'\D', '', f) or 0)
         a['published'] = to_dt(a['published'])
         a['updated'] = to_dt(a['updated']) if a.get('updated') else None
@@ -77,7 +86,7 @@ def load_articles():
         a['category'] = a.get('category') if a.get('category') in CAT else 'national'
         a['tags'] = a.get('tags') or []
         a['author'] = a.get('author') if a.get('author') in AUTH else 'desk'
-        a['body_html'] = markdown.markdown(body, extensions=['extra', 'sane_lists'])
+        a['body_html'] = markdown.markdown(body, extensions=['extra', 'sane_lists', 'smarty'], extension_configs={'smarty': {'smart_dashes': False, 'smart_ellipses': False, 'smart_angled_quotes': False}})
         a['body_html'] = re.sub(r'<p><img alt="([^"]*)" src="([^"]+)"(?: title="([^"]*)")? ?/?></p>',
             lambda m: f'<figure><img src="{m.group(2)}" alt="{m.group(1)}" loading="lazy">' + (f'<figcaption>{m.group(3)}</figcaption>' if m.group(3) else '') + '</figure>', a['body_html'])
         words = len(re.sub(r'<[^>]+>', ' ', a['body_html']).split())
@@ -322,7 +331,7 @@ def build_static_pages(arts):
         meta, body = parse_md(f); slug = os.path.basename(f)[:-3]
         for k, v in SITE.items():
             if isinstance(v, str): body = body.replace('{{' + k + '}}', f'<span class="ph">{esc(v)}</span>' if (not v or v.startswith('[')) else esc(v))
-        h = markdown.markdown(body, extensions=['extra', 'toc'])
+        h = markdown.markdown(body, extensions=['extra', 'toc', 'smarty'], extension_configs={'smarty': {'smart_dashes': False, 'smart_ellipses': False, 'smart_angled_quotes': False}})
         extra = ''
         if slug == 'team':
             extra = '<div class="people">' + ''.join(f'<div class="person"><img src="{esc(x.get("photo") or "/assets/img/author-default.svg")}" alt="" width="96" height="96"><div><h3><a href="/author/{x["slug"]}/">{esc(x["name"])}</a></h3><p class="role">{esc(x.get("role",""))}</p><p>{esc(x.get("bio",""))}</p></div></div>' for x in AUTH.values()) + '</div>'

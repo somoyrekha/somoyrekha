@@ -5,7 +5,7 @@
 import sys, os, re, html, asyncio, datetime as dt, yaml, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from build import parse_md, to_dt, bn_date, CAT
+from build import parse_md, to_dt, bn_date, CAT, smartq
 async def make(path):
     from playwright.async_api import async_playwright
     meta, _ = parse_md(path); aid = meta['id']
@@ -15,7 +15,7 @@ async def make(path):
     if img.startswith('/') and not (ROOT / img.lstrip('/')).exists():
         photo = (ROOT / 'assets' / img.lstrip('/').split('assets/', 1)[-1]).as_uri()
     rep = {'{PHOTO_URL}': photo, '{CATEGORY}': html.escape(CAT.get(meta.get('category'), {'name': ''})['name']),
-           '{HEADLINE}': html.escape(meta['title']), '{DATE}': bn_date(to_dt(meta['published']))}
+           '{HEADLINE}': html.escape(smartq(meta['title'])), '{DATE}': bn_date(to_dt(meta['published']))}
     tpl_dir = ROOT / 'tools' / 'card-template'
     jobs = [('article-share-image.html', f'{aid}-share.jpg', 1200, 630), ('news-card-square.html', f'{aid}-square.jpg', 1080, 1080)]
     if meta.get('breaking'): jobs.append(('breaking-card.html', f'{aid}-breaking.jpg', 1080, 1080))
