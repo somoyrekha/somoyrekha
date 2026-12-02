@@ -1,0 +1,57 @@
+# সময়রেখা: সাইটের তথ্য (data/site.json) বদলালে ব্র্যান্ড কিট নিজে থেকেই নতুন করে বানানো
+# কিটের সব ফাইল থাকে "kit" ব্রাঞ্চে; নামানোর লিংক:
+# https://github.com/somoyrekha/somoyrekha/releases/download/kit/Somoyrekha-Brand-Kit.zip
+name: brand-kit
+on:
+  push:
+    branches: [main]
+    paths: ['data/site.json', 'kitgen/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: brand-kit
+  cancel-in-progress: false
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: kit, path: _kit }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: যন্ত্রপাতি
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils librsvg2-bin qpdf zip
+          pip install -q playwright reportlab
+          python -m playwright install --with-deps chromium
+      - id: regen
+        name: কিট নতুন করে বানানো
+        run: python kitgen/regen.py --kit _kit/Somoyrekha-Brand-Kit --state _kit/.kit-state.json --static static ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+      - name: কিট ব্রাঞ্চে রাখা
+        if: steps.regen.outputs.changed == 'true'
+        run: |
+          git config --global user.name "somoyrekha-bot"
+          git config --global user.email "bot@users.noreply.github.com"
+          cd _kit && git add -A && (git diff --cached --quiet || (git commit -q -m "কিট হালনাগাদ (সাইটের তথ্য বদলেছে)" && git push -q))
+      - name: সিগনেচারের ছবি ওয়েবসাইটে
+        if: steps.regen.outputs.changed == 'true'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git add static/brand/email-signature-card.png
+          if ! git diff --cached --quiet; then
+            git commit -q -m "ইমেইল সিগনেচারের ছবি হালনাগাদ"
+            git pull -q --rebase && git push -q
+            gh workflow run publish.yml --ref main
+          fi
+      - name: zip বানিয়ে নামানোর লিংকে রাখা
+        if: steps.regen.outputs.changed == 'true'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd _kit && zip -q -r -X ../Somoyrekha-Brand-Kit.zip Somoyrekha-Brand-Kit && cd ..
+          gh release view kit >/dev/null 2>&1 || gh release create kit --title "সময়রেখা ব্র্যান্ড কিট (সর্বশেষ)" --notes "সাইটের তথ্য বদলালে এই কিট নিজে থেকেই হালনাগাদ হয়। নিচের Somoyrekha-Brand-Kit.zip নামান।" --latest
+          gh release upload kit Somoyrekha-Brand-Kit.zip --clobber
+          echo "নামানোর লিংক: https://github.com/${{ github.repository }}/releases/download/kit/Somoyrekha-Brand-Kit.zip"

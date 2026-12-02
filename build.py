@@ -173,7 +173,7 @@ TRUST = [('about', 'আমাদের সম্পর্কে'), ('team', 'স
 def footer():
     cats = ''.join(f'<li><a href="/{c["slug"]}/">{esc(c["name"])}</a></li>' for c in CATS)
     tr = ''.join(f'<li><a href="/{k}/">{v}</a></li>' for k, v in TRUST)
-    info = [('সম্পাদক ও প্রকাশক', SITE.get('editor')), ('ঠিকানা', SITE.get('address')), ('ফোন', SITE.get('phone')),
+    info = [(SITE.get('editor_title') or 'সম্পাদক ও প্রকাশক', SITE.get('editor')), ('ঠিকানা', SITE.get('address')), ('ফোন', SITE.get('phone')),
             ('ইমেইল', SITE.get('email')), ('নিবন্ধন', SITE.get('registration'))]
     inf = ''.join(f'<p><b>{k}:</b> {esc(v)}</p>' for k, v in info if v)
     return f'''<footer class="foot"><div class="wrap">
