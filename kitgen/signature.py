@@ -9,7 +9,7 @@ def card_html(C):
     logo = logo.replace('font-family="UNB"', 'font-family="UNB"', 1)
     return f'''<!doctype html><html><head><meta charset=utf-8><style>{config.FONT_CSS}
 html,body{{margin:0;background:transparent}}
-#c{{display:inline-flex;align-items:center;padding:6px 8px 6px 4px;font-family:UNB}}
+#c{{display:inline-flex;align-items:center;padding:0 8px 0 4px;font-family:UNB;min-width:696px;height:112px;box-sizing:border-box}}
 #c svg{{width:288px;height:auto;display:block}}
 .bar{{width:5px;height:98px;background:{RED};margin:0 34px 0 40px;border-radius:1px}}
 .n{{font:700 38px/1.15 UNB;color:{NAVY};white-space:nowrap}}
