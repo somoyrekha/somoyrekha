@@ -271,3 +271,30 @@ figcaption{font-size:14.5px;color:var(--grey);padding:8px 2px;border-bottom:1px 
 input,select,textarea,option{color:var(--ink);background-color:#fff}
 select option:checked{background:var(--mist)}
 .nl input{color:var(--ink);background:#fff}
+/* আটকে থাকা হেডার (লোগো + মেনু) */
+.hdr{position:sticky;top:0;z-index:40;background:#fff;transition:box-shadow .2s}
+.nav{position:static}
+.hdr.stuck{box-shadow:0 4px 18px rgba(11,42,74,.14)}
+.mast .wrap,.logo img{transition:padding .2s,width .2s}
+.hdr.stuck .mast .wrap{padding-top:7px;padding-bottom:7px}
+.hdr.stuck .logo img{width:200px}
+.msearch{display:none;color:var(--navy);padding:8px;margin-left:auto}
+@media (max-width:760px){
+ .msearch{display:block}
+ .hdr.stuck .logo img{width:160px}
+ .nav.open{max-height:calc(100vh - 70px);overflow:auto}
+}
+/* সময়রেখার বিন্দু যেন কেটে না যায় */
+.rail{padding-left:9px}
+/* বিভাগের পাতার প্রথম খবর: ছবি বাঁয়ে, লেখা ডানে */
+.lgrid>div>.c-feature{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;border-bottom:1px solid var(--rule)}
+.lgrid>div>.c-feature h3{margin-top:0;font-size:26px}
+@media (max-width:760px){.lgrid>div>.c-feature{grid-template-columns:1fr;gap:0}.lgrid>div>.c-feature h3{margin-top:12px;font-size:22px}}
+/* খবর আসার আগের প্রথম পাতা */
+.soon{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:40px;padding-top:40px;padding-bottom:40px}
+.soon-main{border-top:3px solid var(--navy);padding-top:34px}
+.soon-main img{width:340px;max-width:100%;height:auto;margin-bottom:26px}
+.soon-main h2{font-size:32px;color:var(--navy);margin:0 0 10px}
+.soon-main p{font-size:18.5px;color:#3b4656;max-width:560px}
+.soon-links{margin-top:20px}
+@media (max-width:1100px){.soon{grid-template-columns:1fr}}

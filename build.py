@@ -120,7 +120,8 @@ def ad(slot):
     pic = f'<picture>{f"<source media=(max-width:760px) srcset=/assets/ads/{small}>" if small else ""}<img src="/assets/ads/{big}" width="{w}" height="{h}" alt="সময়রেখা-য় বিজ্ঞাপন দিন" loading="lazy"></picture>'
     return f'<aside class="ad ad-{slot}" aria-label="বিজ্ঞাপন"><span>বিজ্ঞাপন</span><a href="/advertise/">{pic}</a></aside>'
 def newsletter_box():
-    act = SITE.get('newsletter_action') or '/newsletter/'
+    act = SITE.get('newsletter_action')
+    if not act: return ''   # ইমেইল সেবা যুক্ত না হওয়া পর্যন্ত ফর্ম দেখানো হবে না
     return f'''<section class="box nl"><h2>প্রতিদিন সকালে বাছাই খবর</h2><p>দিনের গুরুত্বপূর্ণ খবরগুলো এক ইমেইলে। যেকোনো সময় বন্ধ করতে পারবেন।</p>
 <form action="{esc(act)}" method="post" target="_blank" data-nl><label class="sr" for="nle">ইমেইল</label><input id="nle" type="email" name="email" required placeholder="আপনার ইমেইল"><button>সাবস্ক্রাইব</button></form></section>'''
 def widgets():
@@ -150,12 +151,12 @@ def header(active=''):
     sample = '<div class="samplebar">নমুনা সংস্করণ: এখানের সব খবর ডিজাইন দেখানোর জন্য বানানো উদাহরণ, আসল খবর নয়।</div>' if SITE.get('show_samples') else ''
     return f'''{sample}<a class="skip" href="#main">মূল লেখায় যান</a>
 <div class="topbar"><div class="wrap"><span data-today>{DAY[NOW.weekday()]}, {bn_date(NOW)} · {bangabda(NOW)}</span><span class="clock" data-clock></span><span class="soc">{soc}</span></div></div>
-<header class="mast"><div class="wrap">
+<div class="hdr" data-hdr><header class="mast"><div class="wrap">
 <button class="burger" aria-label="মেনু" aria-expanded="false" data-burger><i></i><i></i><i></i></button>
 <a class="logo" href="/" aria-label="সময়রেখা — প্রথম পাতা"><img src="/assets/logo-animated.svg" alt="সময়রেখা" width="280" height="69"></a>
 <form class="hsearch" action="/search/" role="search"><input name="q" type="search" placeholder="খবর খুঁজুন" aria-label="খবর খুঁজুন"><button aria-label="খুঁজুন">খুঁজুন</button></form>
-<a class="hbtn" href="/newsletter/">নিউজলেটার</a></div></header>
-<nav class="nav" aria-label="বিভাগ"><div class="wrap"><ul><li><a href="/"{" aria-current=page" if active=="home" else ""}>প্রথম পাতা</a></li>{nav}<li class="morenav"><button aria-expanded="false" data-more>আরও</button><ul>{more}<li><a href="/latest/">সর্বশেষ</a></li><li><a href="/archive/">আর্কাইভ</a></li></ul></li></ul></div></nav>
+{'<a class="hbtn" href="/newsletter/">নিউজলেটার</a>' if SITE.get('newsletter_action') else ''}<a class="msearch" href="/search/" aria-label="খবর খুঁজুন"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></a></div></header>
+<nav class="nav" aria-label="বিভাগ"><div class="wrap"><ul><li><a href="/"{" aria-current=page" if active=="home" else ""}>প্রথম পাতা</a></li>{nav}<li class="morenav"><button aria-expanded="false" data-more>আরও</button><ul>{more}<li><a href="/latest/">সর্বশেষ</a></li><li><a href="/archive/">আর্কাইভ</a></li></ul></li></ul></div></nav></div>
 <div class="ticker" data-ticker hidden><div class="wrap"><b>ব্রেকিং</b><div class="tk"><div class="tkin"></div></div></div></div>'''
 TRUST = [('about', 'আমাদের সম্পর্কে'), ('team', 'সম্পাদকীয় দল'), ('contact', 'যোগাযোগ'), ('ethics', 'সম্পাদকীয় ও নৈতিকতা নীতি'),
          ('corrections', 'সংশোধনী'), ('fact-check', 'তথ্য যাচাই নীতি'), ('ai-policy', 'AI ব্যবহারের নীতি'),
@@ -169,7 +170,7 @@ def footer():
     return f'''<footer class="foot"><div class="wrap">
 <div class="f1"><img src="/assets/logo-dark-static.svg" alt="সময়রেখা" width="230" height="57"><p class="tag">সময়ের খবর, সময়মতো</p>{inf}</div>
 <div><h2>বিভাগ</h2><ul class="cols">{cats}</ul></div><div><h2>আমাদের নিয়ে</h2><ul>{tr}</ul></div>
-<div><h2>খবর পান</h2><ul><li><a href="/newsletter/">ইমেইল নিউজলেটার</a></li><li><a href="/rss.xml">RSS ফিড</a></li><li><a href="/archive/">আর্কাইভ</a></li><li><a href="/search/">খুঁজুন</a></li></ul></div>
+<div><h2>খবর পান</h2><ul>{'<li><a href="/newsletter/">ইমেইল নিউজলেটার</a></li>' if SITE.get('newsletter_action') else ''}<li><a href="/rss.xml">RSS ফিড</a></li><li><a href="/archive/">আর্কাইভ</a></li><li><a href="/search/">খুঁজুন</a></li></ul></div>
 </div><div class="wrap fine2">© {bn(NOW.year)} সময়রেখা। সব স্বত্ব সংরক্ষিত। অনুমতি ছাড়া এই সাইটের লেখা, ছবি বা ভিডিও অন্য কোথাও প্রকাশ করা যাবে না।</div></footer>'''
 
 def page(title, body, desc='', path='/', active='', og_img=None, jsonld=None, og_type='website', extra_head='', robots=''):
@@ -206,7 +207,8 @@ def org_ld():
 # ---------- পাতাগুলো ----------
 def build_home(arts, popular):
     if not arts:
-        return write('/', page(SITE['name'], '<div class="wrap empty"><h1>শিগগিরই খবর আসছে</h1></div>', active='home'))
+        body = f'''<h1 class="sr">সময়রেখা — সময়ের খবর, সময়মতো</h1><div class="wrap soon"><div class="soon-main"><h2>শিগগিরই প্রথম খবর আসছে</h2><p>সময়রেখা বাংলাদেশ ও বিশ্বের খবর দেবে সময়মতো, যাচাই করে। প্রথম খবর প্রকাশ হলেই এখানে দেখতে পাবেন।</p><p class="soon-links"><a class="btn" href="/about/">আমাদের সম্পর্কে</a> <a class="btn ghost" href="/contact/">যোগাযোগ</a></p></div><aside class="side">{newsletter_box()}{widgets()}</aside></div>'''
+        return write('/', page(SITE['name'], body, active='home', jsonld=[org_ld()]))
     leads = [a for a in arts if a.get('lead')][:1] or arts[:1]
     lead = leads[0]; rest = [a for a in arts if a is not lead]
     sec = rest[:2]; row = rest[2:6]
@@ -278,11 +280,17 @@ def build_article(a, arts, popular):
     more = [x for x in arts if x['id'] != a['id'] and x not in rel][:8]
     loc = f'<b class="loc">{esc(a["location"])}:</b> ' if a.get('location') else ''
     body_html = a['body_html'].replace('<p>', f'<p>{loc}', 1) if loc else a['body_html']
-    if len(rel) >= 3:   # লেখার মাঝে "আরও পড়ুন"
-        parts = body_html.split('</p>')
-        if len(parts) > 4:
-            parts[2] += f'</p><aside class="inread"><b>আরও পড়ুন</b><a href="{rel[0]["url"]}">{esc(rel[0]["title"])}</a></aside><p hidden>'
-            body_html = '</p>'.join(parts).replace('<p hidden></p>', '')
+    if len(rel) >= 3:   # লেখার মাঝে "আরও পড়ুন" — শুধু ওপরের স্তরের অনুচ্ছেদের পরে, উক্তি/তালিকার ভেতরে নয়
+        depth, count, pos = 0, 0, None
+        for m in re.finditer(r'<(/?)(blockquote|ul|ol|figure|table)\b|</p>', body_html):
+            if m.group(0) == '</p>':
+                if depth == 0:
+                    count += 1
+                    if count == 2: pos = m.end(); break
+            else:
+                depth += -1 if m.group(1) else 1
+        if pos and body_html.count('</p>') > 4:
+            body_html = body_html[:pos] + f'<aside class="inread"><b>আরও পড়ুন</b><a href="{rel[0]["url"]}">{esc(rel[0]["title"])}</a></aside>' + body_html[pos:]
     body = f'''<div class="wrap art-wrap"><article class="art" data-art="{a["id"]}">
 <nav class="crumbs" aria-label="অবস্থান"><a href="/">প্রথম পাতা</a> › <a href="/{c["slug"]}/">{esc(c["name"])}</a></nav>
 <header class="ah">{'<span class="flag">ব্রেকিং</span>' if a.get('breaking') else ''}<h1>{esc(a["title"])}</h1>{f'<p class="dek">{esc(a["summary"])}</p>' if a.get('summary') else ''}

@@ -23,6 +23,8 @@ function rel(){const now=Date.now();$$('[data-rel]').forEach(el=>{const d=new Da
  else{const t=dhaka(d);s=el.hasAttribute('data-short')?`${BN(t.getDate())} ${MON[t.getMonth()]}`:`${BN(t.getDate())} ${MON[t.getMonth()]} ${BN(t.getFullYear())}, ${hm(t)}`}
  if(m<24*60)el.title=el.textContent;el.textContent=s})}
 rel();setInterval(rel,60000);
+// আটকে থাকা হেডার
+const hd=$('[data-hdr]');if(hd){const f=()=>hd.classList.toggle('stuck',scrollY>40);addEventListener('scroll',f,{passive:true});f()}
 // মেনু
 const bg=$('[data-burger]');if(bg)bg.onclick=()=>{const n=$('.nav');n.classList.toggle('open');bg.setAttribute('aria-expanded',n.classList.contains('open'))};
 const mb=$('[data-more]');if(mb){mb.onclick=e=>{e.stopPropagation();const p=mb.parentElement;p.classList.toggle('open');mb.setAttribute('aria-expanded',p.classList.contains('open'))};
