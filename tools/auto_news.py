@@ -1,0 +1,269 @@
+"""সময়রেখা — স্বয়ংক্রিয় খবরের খসড়া (GitHub Actions-এ চলে; কম্পিউটার লাগে না)
+
+কী করে:
+1. ডেইলি স্টার ও bdnews24-এর সর্বশেষ খবরের পাতা থেকে নতুন খবরের লিংক তোলে।
+2. Gemini (গুগলের AI, ফ্রি স্তর) দিয়ে গুরুত্বপূর্ণ ২-৪টা বাছাই করে, মূল প্রতিবেদন পড়ে নিজের ভাষায় বাংলা খসড়া লেখে।
+3. উইকিমিডিয়া কমন্স থেকে বৈধ লাইসেন্সের ছবি আনে; ছবিতে নারীর মুখ থাকলে ঝাপসা করে; ১৬০০×৯০০ বানায়।
+4. drafts/-এ খসড়া রাখে। টেলিগ্রাম বট সম্পাদককে পাঠায়; ✅ চাপলে প্রকাশ।
+
+দরকার: GitHub Secret GEMINI_API_KEY (aistudio.google.com থেকে ফ্রি)।
+"""
+import base64, datetime as dt, html, io, json, os, re, sys, time, urllib.parse, urllib.request
+import pathlib, yaml
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+STATE_F = ROOT / 'state' / 'auto_news.json'
+BD = dt.timezone(dt.timedelta(hours=6))
+NOW = dt.datetime.now(BD)
+KEY = os.environ.get('GEMINI_API_KEY', '').strip()
+UA = 'Mozilla/5.0 (compatible; SomoyrekhaNewsBot/1.0; +https://somoyrekhabd.com)'
+CATS = ['national', 'politics', 'economy', 'country', 'international', 'sports', 'entertainment', 'technology',
+        'education', 'health', 'law', 'environment', 'probash', 'religion', 'lifestyle', 'jobs', 'feature']
+LISTS = ['https://www.thedailystar.net/news/bangladesh', 'https://www.thedailystar.net/business',
+         'https://www.thedailystar.net/sports', 'https://www.thedailystar.net/news/world', 'https://bdnews24.com/']
+MAX_DRAFTS = int(os.environ.get('AUTO_NEWS_MAX', '3'))
+
+
+def get(url, binary=False, tries=2):
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Language': 'en,bn'})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                b = r.read()
+                return b if binary else b.decode('utf-8', 'replace')
+        except Exception as e:
+            if i == tries - 1: print('আনা যায়নি:', url, e)
+            time.sleep(2)
+    return None
+
+
+# ---------- Gemini ----------
+_MODEL = None
+def model():
+    global _MODEL
+    if _MODEL: return _MODEL
+    want = os.environ.get('GEMINI_MODEL', '').strip()
+    if want: _MODEL = want; return _MODEL
+    try:
+        req = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', headers={'x-goog-api-key': KEY})
+        names = [m['name'].split('/')[-1] for m in json.load(urllib.request.urlopen(req, timeout=30)).get('models', [])
+                 if 'generateContent' in m.get('supportedGenerationMethods', [])]
+    except Exception as e:
+        print('মডেলের তালিকা পাওয়া গেল না:', e); names = []
+    for pref in ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash']:
+        if pref in names: _MODEL = pref; break
+    else:
+        fl = [n for n in names if 'flash' in n and 'image' not in n and 'tts' not in n and 'live' not in n]
+        _MODEL = fl[0] if fl else 'gemini-2.5-flash'
+    print('মডেল:', _MODEL)
+    return _MODEL
+
+
+def gemini(parts, tries=3):
+    body = {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4}}
+    url = f'https://generativelanguage.googleapis.com/v1beta/models/{model()}:generateContent'
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': KEY})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                j = json.load(r)
+            txt = ''.join(p.get('text', '') for p in j['candidates'][0]['content']['parts'])
+            txt = re.sub(r'^```(?:json)?\s*|\s*```$', '', txt.strip())
+            return json.loads(txt)
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode('utf-8', 'replace')[:300]
+            print('Gemini ভুল:', e.code, msg)
+            if e.code in (429, 500, 503): time.sleep(20 * (i + 1)); continue
+            return None
+        except Exception as e:
+            print('Gemini ভুল:', e); time.sleep(5)
+    return None
+
+
+# ---------- খবরের লিংক ও লেখা ----------
+def links():
+    out = []
+    for u in LISTS:
+        h = get(u) or ''
+        if 'thedailystar' in u:
+            for m in re.finditer(r'href="(/(?:news|business|sports|tech-startup|environment|health|entertainment)[^"#?]*?-\d{6,})"', h):
+                out.append('https://www.thedailystar.net' + m.group(1))
+        else:
+            for m in re.finditer(r'href="((?:https://bdnews24\.com)?/(?!topic|tag|author|media)[a-z\-]+(?:/[a-z\-]+)?/[a-z0-9]{8,12})"', h):
+                out.append(('https://bdnews24.com' if m.group(1).startswith('/') else '') + m.group(1))
+    seen, res = set(), []
+    for x in out:
+        if x not in seen: seen.add(x); res.append(x)
+    return res[:60]
+
+
+def meta(h, prop):
+    m = re.search(r'<meta[^>]+(?:property|name)="%s"[^>]+content="([^"]*)"' % re.escape(prop), h) or \
+        re.search(r'<meta[^>]+content="([^"]*)"[^>]+(?:property|name)="%s"' % re.escape(prop), h)
+    return html.unescape(m.group(1)).strip() if m else ''
+
+
+def article(url):
+    h = get(url)
+    if not h: return None
+    title = meta(h, 'og:title') or (re.search(r'<title>(.*?)</title>', h, re.S) or [None, ''])[1]
+    pub = meta(h, 'article:published_time') or meta(h, 'publish-date') or ''
+    paras = [html.unescape(re.sub(r'<[^>]+>', '', p)).strip() for p in re.findall(r'<p[^>]*>(.*?)</p>', h, re.S)]
+    paras = [p for p in paras if len(p) > 60 and 'cookie' not in p.lower()]
+    text = '\n'.join(paras)[:7000]
+    when = None
+    try: when = dt.datetime.fromisoformat(pub.replace('Z', '+00:00')) if pub else None
+    except ValueError: pass
+    return {'url': url, 'title': title.strip(), 'desc': meta(h, 'og:description'), 'text': text, 'when': when,
+            'source': 'দ্য ডেইলি স্টার' if 'thedailystar' in url else 'bdnews24.com'}
+
+
+# ---------- ছবি ----------
+OK_LIC = ('public domain', 'cc0', 'cc by', 'cc by-sa', 'pdm')
+def commons(query):
+    q = urllib.parse.quote(query + ' filetype:bitmap')
+    u = ('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=12'
+         f'&gsrsearch={q}&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1600&format=json')
+    try: pages = json.loads(get(u) or '{}').get('query', {}).get('pages', {})
+    except Exception: return []
+    res = []
+    for p in sorted(pages.values(), key=lambda p: p.get('index', 99)):
+        ii = (p.get('imageinfo') or [{}])[0]; m = ii.get('extmetadata', {})
+        lic = (m.get('LicenseShortName', {}).get('value') or '').strip()
+        ll = lic.lower()
+        if not ll.startswith(OK_LIC) or '-nc' in ll or '-nd' in ll: continue
+        if ii.get('width', 0) < 900 or ii.get('width', 0) < ii.get('height', 1) * 0.9: continue   # ছোট বা খাড়া ছবি নয়
+        artist = re.sub(r'<[^>]+>', '', m.get('Artist', {}).get('value') or '').strip()
+        res.append({'title': p['title'], 'thumb': ii.get('thumburl'), 'license': lic, 'artist': artist[:80] or 'অজ্ঞাত',
+                    'desc': re.sub(r'<[^>]+>', '', m.get('ImageDescription', {}).get('value') or '')[:200]})
+    return res
+
+
+def make_image(cands, story, slug):
+    from PIL import Image, ImageFilter
+    for c in cands[:4]:
+        b = get(c['thumb'], binary=True)
+        if not b: continue
+        try: im = Image.open(io.BytesIO(b)).convert('RGB')
+        except Exception: continue
+        small = im.copy(); small.thumbnail((900, 900)); buf = io.BytesIO(); small.save(buf, 'JPEG', quality=80)
+        chk = gemini([{'text': (
+            'এই ছবিটা একটা বাংলা খবরের প্রধান ছবি হিসেবে ব্যবহার হবে। খবরের শিরোনাম: "%s"।\n'
+            'JSON দাও: {"suitable": true/false (খবরের সঙ্গে মানানসই, রক্তাক্ত/অশালীন/ভয়ের নয়, লেখা-ভরা পোস্টার নয়), '
+            '"women_faces": [[ymin,xmin,ymax,xmax], ...] (ছবিতে নারী বা মেয়েদের চেনা যায় এমন প্রতিটি মুখের বাক্স, ০-১০০০ মাপে; না থাকলে খালি), '
+            '"focus_y": 0-1000 (ছবির মূল বিষয়ের উল্লম্ব কেন্দ্র)}' % story['title'])},
+            {'inline_data': {'mime_type': 'image/jpeg', 'data': base64.b64encode(buf.getvalue()).decode()}}])
+        if not chk or not chk.get('suitable'): continue
+        W, H = im.size
+        for box in chk.get('women_faces') or []:
+            try:
+                y0, x0, y1, x1 = [float(v) / 1000 for v in box]
+                pw, ph = (x1 - x0) * W, (y1 - y0) * H
+                X0, Y0 = max(0, int(x0 * W - pw * .25)), max(0, int(y0 * H - ph * .25))
+                X1, Y1 = min(W, int(x1 * W + pw * .25)), min(H, int(y1 * H + ph * .25))
+                if X1 - X0 < 4 or Y1 - Y0 < 4: continue
+                reg = im.crop((X0, Y0, X1, Y1)).filter(ImageFilter.GaussianBlur(max(8, (X1 - X0) // 4)))
+                im.paste(reg, (X0, Y0))
+            except Exception: pass
+        tw, th = W, round(W * 9 / 16)
+        if th > H: th, tw = H, round(H * 16 / 9)
+        fy = float(chk.get('focus_y') or 450) / 1000
+        x = (W - tw) // 2; y = min(max(0, int(fy * H - th / 2)), H - th)
+        im = im.crop((x, y, x + tw, y + th)).resize((1600, 900), Image.LANCZOS)
+        name = f'{NOW:%Y%m%d}-{slug}.jpg'
+        (ROOT / 'media' / 'news').mkdir(parents=True, exist_ok=True)
+        im.save(ROOT / 'media' / 'news' / name, 'JPEG', quality=84, optimize=True, progressive=True)
+        return '/media/news/' + name, c
+    return None, None
+
+
+# ---------- মূল কাজ ----------
+SYSTEM = '''তুমি "সময়রেখা" (somoyrekhabd.com) নামের বাংলাদেশি অনলাইন সংবাদপত্রের অভিজ্ঞ ডেস্ক রিপোর্টার।
+নিয়ম: শুধু দেওয়া প্রতিবেদনের তথ্য ব্যবহার করবে, নিজে কিছু বানাবে না। প্রতিবেদনের বাক্য হুবহু অনুবাদ বা নকল করবে না — সম্পূর্ণ নিজের গঠনে, প্রমিত ও সহজ বাংলায় লিখবে।
+নিরপেক্ষ থাকবে; কোনো দলের পক্ষে-বিপক্ষে বিশেষণ নয়। কারো দাবি হলে "বলেছেন/দাবি করেছেন" লিখবে। সংখ্যা বাংলা অঙ্কে। উদ্ধৃতি থাকলে ছোট (১০-১২ শব্দের কম)।
+শিশু ভুক্তভোগী বা যৌন সহিংসতার শিকারের নাম-পরিচয় দেবে না।'''
+
+
+def write_story(a, existing):
+    prompt = SYSTEM + f'''
+
+সূত্র: {a['source']} — {a['url']}
+শিরোনাম (ইংরেজি/মূল): {a['title']}
+প্রতিবেদন:
+{a['text']}
+
+আগে থেকে সাইটে আছে এমন শিরোনাম (একই খবর হলে "skip": true দাও): {json.dumps(existing[:50], ensure_ascii=False)}
+
+JSON দাও:
+{{"skip": false,
+ "title": "বাংলা শিরোনাম (৬০-৮০ অক্ষর, আকর্ষণীয় কিন্তু সত্য, ক্লিকবেট নয়)",
+ "summary": "দুই বাক্যের সারাংশ",
+ "category": "{'|'.join(CATS)} এর একটি",
+ "tags": ["৩-৫টি বাংলা ট্যাগ"],
+ "location": "ঘটনার স্থান (যেমন ঢাকা) বা খালি",
+ "body": "১৮০-৩৫০ শব্দের খবর, মার্কডাউনে; ২-৩টা '## উপশিরোনাম' দিতে পারো; প্রথম অনুচ্ছেদে কে-কী-কোথায়-কখন; সূত্রের কথা প্রয়োজনমতো উল্লেখ করো",
+ "image_query": "উইকিমিডিয়া কমন্সে খোঁজার ইংরেজি শব্দ (৩-৬ শব্দ) — ঘটনাস্থল, ভবন, প্রতিষ্ঠান, বস্তু বা প্রতীক; সম্ভব হলে মানুষের মুখ নয়; বাংলাদেশের খবরে 'Bangladesh' যোগ করো; পরিচিত ব্যক্তির খবরে ব্যক্তির নাম দিতে পারো",
+ "image_caption": "ছবির বাংলা ক্যাপশন (প্রতীকী/পুরোনো হলে '(ফাইল ছবি)' বা '(প্রতীকী ছবি)' যোগ করো)",
+ "image_alt": "ছবির সংক্ষিপ্ত বর্ণনা"}}'''
+    return gemini([{'text': prompt}])
+
+
+def existing_titles():
+    t = []
+    for f in sorted((ROOT / 'content' / 'articles').glob('*.md'), key=lambda p: p.stat().st_mtime, reverse=True)[:60] + list((ROOT / 'drafts').glob('*.md')):
+        m = re.search(r'^title:\s*(.+)$', f.read_text(encoding='utf-8'), re.M)
+        if m: t.append(m.group(1).strip().strip('"\''))
+    return t
+
+
+def main():
+    if not KEY:
+        print('GEMINI_API_KEY নেই — কিছু করা হলো না।'); return
+    st = json.loads(STATE_F.read_text()) if STATE_F.exists() else {'seen': [], 'last_run': ''}
+    seen = set(st.get('seen', []))
+    cand = [u for u in links() if u not in seen]
+    print('নতুন লিংক:', len(cand))
+    arts = []
+    for u in cand[:25]:
+        a = article(u); seen.add(u)
+        if not a or len(a['text']) < 400: continue
+        if a['when'] and NOW - a['when'] > dt.timedelta(hours=10): continue   # পুরোনো খবর নয়
+        arts.append(a)
+    existing = existing_titles()
+    made = 0
+    if arts:
+        listing = '\n'.join(f'{i}. {a["title"]} — {a["desc"][:160]}' for i, a in enumerate(arts))
+        ask = (SYSTEM + '\n\nনিচের খবরগুলো থেকে বাংলাদেশের পাঠকের জন্য সবচেয়ে গুরুত্বপূর্ণ, যাচাইযোগ্য ও আলাদা আলাদা বিষয়ের '
+               f'সর্বোচ্চ {MAX_DRAFTS}টা বাছো। জাতীয়, অর্থনীতি, খেলা, আন্তর্জাতিক মিশিয়ে। মতামত/বিজ্ঞাপন/লাইফস্টাইল টিপস নয়। '
+               f'আগে সাইটে থাকা খবর বাদ: {json.dumps(existing[:50], ensure_ascii=False)}\n\n{listing}\n\n'
+               'JSON দাও: {"pick": [সূচক নম্বর]}')
+        pick = gemini([{'text': ask}]) or {}
+        for i in [int(x) for x in pick.get('pick', []) if str(x).isdigit() and int(x) < len(arts)][:MAX_DRAFTS]:
+            a = arts[i]
+            s = write_story(a, existing)
+            if not s or s.get('skip') or not s.get('title') or not s.get('body'): continue
+            cat = s.get('category') if s.get('category') in CATS else 'national'
+            slug = f'{cat}-{made+1}-{NOW:%H%M}'
+            img, c = make_image(commons(s.get('image_query') or a['title']), s, slug)
+            m = {'title': s['title'].strip(), 'summary': s.get('summary', '').strip(), 'category': cat,
+                 'tags': [t for t in s.get('tags', []) if isinstance(t, str)][:5], 'author': 'desk'}
+            if s.get('location'): m['location'] = s['location']
+            m.update({'ai_assisted': True, 'created': NOW.isoformat(timespec='minutes')})
+            if img:
+                m.update({'image': img, 'image_alt': s.get('image_alt', ''), 'image_caption': s.get('image_caption', ''),
+                          'image_credit': f"{c['artist']} / উইকিমিডিয়া কমন্স ({c['license']})"})
+            m['sources'] = [{'title': a['source'], 'url': a['url']}]
+            name = f'{NOW:%Y%m%d-%H%M}{made:02d}-{cat}.md'
+            (ROOT / 'drafts').mkdir(exist_ok=True)
+            (ROOT / 'drafts' / name).write_text('---\n' + yaml.safe_dump(m, allow_unicode=True, sort_keys=False, width=1000) + '---\n' + s['body'].strip() + '\n', encoding='utf-8')
+            existing.insert(0, m['title']); made += 1
+            print('খসড়া:', name, '|', m['title'], '| ছবি:', 'আছে' if img else 'নেই')
+    st['seen'] = list(seen)[-800:]
+    st['last_run'] = NOW.isoformat(timespec='minutes')
+    STATE_F.parent.mkdir(exist_ok=True)
+    STATE_F.write_text(json.dumps(st, ensure_ascii=False, indent=1))
+    print('মোট নতুন খসড়া:', made)
+
+
+if __name__ == '__main__':
+    main()
