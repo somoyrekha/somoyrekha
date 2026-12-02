@@ -45,3 +45,15 @@ def info(site):
 def load_site(path=None):
     path = path or os.path.join(ROOT, 'data', 'site.json')
     return info(json.load(open(path, encoding='utf-8')))
+
+import glob as _glob
+def kdir(kit, prefix, sub=None):
+    """বাংলা নামের ফোল্ডার নম্বর দিয়ে খোঁজা (ইউনিকোডের লেখার ধরন আলাদা হলেও মেলে)"""
+    m = sorted(_glob.glob(os.path.join(kit, prefix + '*')))
+    if not m: raise FileNotFoundError(prefix)
+    d = m[0]
+    if sub:
+        m = sorted(_glob.glob(os.path.join(d, sub + '*')))
+        if not m: raise FileNotFoundError(prefix + '/' + sub)
+        d = m[0]
+    return d

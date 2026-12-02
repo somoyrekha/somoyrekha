@@ -44,7 +44,7 @@ def sig_html(C, w, h):
 '''
 
 def run(C, kit, tmpdir, site_static=None):
-    d = os.path.join(kit, '07-ইমেইল-সিগনেচার'); png = os.path.join(d, 'email-signature-card.png')
+    d = config.kdir(kit, '07-'); png = os.path.join(d, 'email-signature-card.png')
     W, H = asyncio.run(_shot(C, png, os.path.join(tmpdir, '_sig.html')))
     open(os.path.join(d, 'email-signature.html'), 'w', encoding='utf-8').write(sig_html(C, W, H))
     if site_static:  # ওয়েবসাইটের কপিও (সিগনেচারের ছবি ওখান থেকেই আসে)

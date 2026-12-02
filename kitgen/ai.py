@@ -1,7 +1,7 @@
 # প্রিন্টের PDF → AI (লেখা আউটলাইন করা, যাতে প্রেসে ফন্ট ছাড়াই খোলে), QR-এর AI, আর মাস্টার ফাইল
 import glob, os, shutil, subprocess
+import config
 
-AI_DIR = '06-প্রিন্ট/AI-ফাইল (Illustrator ও প্রেসের জন্য)'
 
 def outline(pdf, ai, tmpdir):
     n = int(subprocess.run(['qpdf', '--show-npages', pdf], capture_output=True, text=True, check=True).stdout)
@@ -15,11 +15,11 @@ def outline(pdf, ai, tmpdir):
 
 def run(print_pdfs, qr_pdfs, kit, tmpdir):
     for pdf in print_pdfs:
-        ai = os.path.join(kit, AI_DIR, os.path.basename(pdf)[:-4] + '.ai')
+        ai = os.path.join(config.kdir(kit, '06-', 'AI-'), os.path.basename(pdf)[:-4] + '.ai')
         outline(pdf, ai, tmpdir)
     for pdf in qr_pdfs:                      # QR-এর PDF-এ লেখা নেই, তাই হুবহু কপি
         shutil.copyfile(pdf, pdf[:-4] + '.ai')
-    logos = glob.glob(os.path.join(kit, '01-লোগো', '*', 'somoyrekha-all-logos.ai'))[0]
-    pages = sorted(glob.glob(os.path.join(kit, AI_DIR, '*.ai')))
-    master = os.path.join(kit, 'সময়রেখা-মাস্টার-ফাইল.ai')
+    logos = glob.glob(os.path.join(config.kdir(kit, '01-'), '*', 'somoyrekha-all-logos.ai'))[0]
+    pages = sorted(glob.glob(os.path.join(config.kdir(kit, '06-', 'AI-'), '*.ai')))
+    master = [p for p in glob.glob(os.path.join(kit, '*.ai'))][0]
     subprocess.run(['qpdf', '--empty', '--pages', logos, *pages, '--', master], check=True)

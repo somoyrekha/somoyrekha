@@ -62,6 +62,6 @@ async def render(items, outdir, tmp):
             await pg.pdf(path=f'{outdir}/{n}.pdf',width=f'{W}mm',height=f'{H}mm',print_background=True,margin={'top':'0','bottom':'0','left':'0','right':'0'},prefer_css_page_size=True)
         await b.close()
 def run(C, kit, tmpdir):
-    items=build(C); out=os.path.join(kit,'06-প্রিন্ট')
+    items=build(C); out=config.kdir(kit,'06-')
     asyncio.run(render(items,out,os.path.join(tmpdir,'_print.html')))
     return [os.path.join(out,n+'.pdf') for n in items]

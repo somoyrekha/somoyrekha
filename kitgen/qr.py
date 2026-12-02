@@ -26,7 +26,8 @@ def vcard(C):
     return '\n'.join(lines)
 
 def run(C, kit, tmpdir=None):
-    D = os.path.join(kit, '13-QR-কোড'); out = []
+    import config
+    D = config.kdir(kit, '13-'); out = []
     items = [('email', f"mailto:{C['email']}"), ('phone', f"tel:{C['phone_intl']}"), ('contact-card-vcard', vcard(C))]
     for name, data in items:
         for col, suf in [(NAVY, 'navy'), (colors.black, 'black')]:

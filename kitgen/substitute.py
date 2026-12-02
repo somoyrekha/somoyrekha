@@ -1,11 +1,15 @@
 # কিটের লেখা-ভিত্তিক ফাইলে (HTML, SVG, TXT) পুরোনো তথ্যের জায়গায় নতুন তথ্য বসানো
-import os
+import os, unicodedata
 EXT = ('.html', '.svg', '.txt', '.md', '.json', '.vcf')
 KEYS = ['name', 'title', 'name_en', 'title_en', 'phone_bn', 'phone_en', 'phone_local_en', 'phone_intl',
         'email', 'address', 'address_short', 'address_en']
 
 def pairs(old, new):
-    p = [(old[k], new[k]) for k in KEYS if old.get(k) and new.get(k) and old[k] != new[k]]
+    p = []
+    for k in KEYS:
+        if old.get(k) and new.get(k) and old[k] != new[k]:
+            for form in {old[k], unicodedata.normalize('NFC', old[k]), unicodedata.normalize('NFD', old[k])}:
+                p.append((form, new[k]))
     p.sort(key=lambda x: -len(x[0]))   # লম্বা আগে (পুরো ঠিকানা, তারপর ছোট ঠিকানা)
     return p
 
