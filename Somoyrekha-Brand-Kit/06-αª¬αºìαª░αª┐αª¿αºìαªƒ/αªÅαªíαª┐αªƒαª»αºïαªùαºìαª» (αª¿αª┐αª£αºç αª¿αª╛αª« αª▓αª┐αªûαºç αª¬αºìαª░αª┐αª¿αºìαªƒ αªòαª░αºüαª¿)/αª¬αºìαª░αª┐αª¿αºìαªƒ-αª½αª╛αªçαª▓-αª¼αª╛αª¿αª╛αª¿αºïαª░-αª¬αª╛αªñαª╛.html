@@ -1,0 +1,81 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>সময়রেখা — প্রিন্ট ফাইল বানানোর পাতা</title>
+<style>
+@font-face{font-family:UNB;src:url(UNBangla-Bold.ttf);font-weight:700}@font-face{font-family:UNB;src:url(UNBangla-Regular.ttf);font-weight:400}
+*{box-sizing:border-box}body{margin:0;font-family:UNB,sans-serif;background:#eef0f3;color:#111827}
+#ui{display:grid;grid-template-columns:360px 1fr;min-height:100vh}
+#side{background:#0b2a4a;color:#fff;padding:22px;position:sticky;top:0;height:100vh;overflow:auto}
+#side h1{font:700 22px UNB;margin:0 0 4px}#side p{color:#c5d0e3;font-size:14px;margin:0 0 16px;line-height:1.5}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}.tabs button{flex:1 1 45%;padding:9px;border:0;border-radius:8px;background:#1b3a63;color:#fff;font:700 14px UNB;cursor:pointer}.tabs button.on{background:#e63946}
+label{display:block;font-size:13px;color:#c5d0e3;margin:10px 0 4px}input{width:100%;padding:9px 10px;border-radius:8px;border:0;font:400 15px UNB}
+#print{margin-top:18px;width:100%;padding:13px;border:0;border-radius:10px;background:#e63946;color:#fff;font:700 17px UNB;cursor:pointer}
+.note{font-size:12.5px;color:#9fb0cc;margin-top:12px;line-height:1.55}
+#stage{padding:30px;display:flex;flex-wrap:wrap;gap:24px;align-content:flex-start}
+.pg{position:relative;overflow:hidden;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:UNB}
+.lg{display:flex;align-items:center;font-weight:700;line-height:1;white-space:nowrap}.lg i{display:inline-block}
+.f{display:none}.f.on{display:block}
+@media print{#side{display:none}#ui{display:block}#stage{padding:0;display:block}.pg{box-shadow:none;page-break-after:always;zoom:1!important}body{background:#fff}.pg:not(.cur){display:none}}
+</style><style id="ps"></style></head><body>
+<div id="ui"><div id="side">
+<h1>প্রিন্ট ফাইল বানান</h1><p>ঘরগুলো পূরণ করুন, ডানে সাথে সাথে দেখা যাবে। তারপর "PDF বানান" চেপে প্রিন্টের জায়গায় "Save as PDF" বেছে নিন।</p>
+<div class="tabs"><button data-k="card" class="on">ভিজিটিং কার্ড</button><button data-k="id">পরিচয়পত্র</button><button data-k="lh">লেটারহেড</button><button data-k="env">খাম</button></div>
+<div class="f on" data-f="card id lh env"><label>নাম</label><input id="name" value="আবু হুরাইরা"></div>
+<div class="f on" data-f="card id"><label>পদবি</label><input id="title" value="সম্পাদক ও প্রকাশক"></div>
+<div class="f on" data-f="card lh"><label>ফোন</label><input id="phone" value="০১৭৬০-৬৫৭০২৫"></div>
+<div class="f on" data-f="card lh"><label>ইমেইল</label><input id="email" value="admin@somoyrekhabd.com"></div>
+<div class="f on" data-f="card lh env id"><label>ওয়েবসাইট</label><input id="web" value="www.somoyrekhabd.com"></div>
+<div class="f" data-f="lh env id"><label>অফিসের ঠিকানা</label><input id="addr" value="খ-৮১/৪, তালেরটেক, খিলক্ষেত, ঢাকা-১২২৯"></div>
+<div class="f" data-f="id"><label>পরিচয়পত্র নং</label><input id="idno" value="SR-001"></div>
+<div class="f" data-f="id"><label>রক্তের গ্রুপ</label><input id="blood" value="B+"></div>
+<div class="f" data-f="id"><label>মেয়াদ</label><input id="exp" value="ডিসেম্বর ২০২৭"></div>
+<div class="f" data-f="id"><label>ছবি (পাসপোর্ট সাইজ)</label><input id="photo" type="file" accept="image/*"></div>
+<button id="print">PDF বানান / প্রিন্ট করুন</button>
+<div class="note">• Chrome বা Edge-এ খুলুন। প্রিন্টের ঘরে: Destination "Save as PDF", Margins "None", "Background graphics"-এ টিক দিন।<br>• মাপ আসল মাপেই আসবে, চারপাশে ৩ মিমি ব্লিডসহ। প্রেসকে বলুন "৩ মিমি ব্লিড আছে, কেটে নেবেন।"<br>• ছবি আপনার কম্পিউটারেই থাকে, কোথাও আপলোড হয় না।</div>
+</div><div id="stage"></div></div>
+<script>
+const CKP="<svg width=\"100%\" height=\"100%\" viewBox=\"0 0 100 100\" style=\"display:block;overflow:visible\"><circle cx=\"50.0\" cy=\"50.0\" r=\"50.0\" fill=\"#0b2a4a\"/><circle cx=\"50.0\" cy=\"50.0\" r=\"39.00\" fill=\"none\" stroke=\"#fff\" stroke-width=\"4.00\" stroke-dasharray=\"2.75 17.67\" transform=\"rotate(-1.5 50.0 50.0)\"/><g class=\"hh\" style=\"transform-origin:50.0px 50.0px;transform-box:view-box\"><line x1=\"50.0\" y1=\"50.0\" x2=\"50.0\" y2=\"27.50\" stroke=\"#e63946\" stroke-width=\"8.00\" stroke-linecap=\"round\" transform=\"rotate(-55 50.0 50.0)\"/></g><g class=\"mh\" style=\"transform-origin:50.0px 50.0px;transform-box:view-box\"><line x1=\"50.0\" y1=\"50.0\" x2=\"50.0\" y2=\"18.00\" stroke=\"#fff\" stroke-width=\"8.00\" stroke-linecap=\"round\" transform=\"rotate(60 50.0 50.0)\"/></g><circle cx=\"50.0\" cy=\"50.0\" r=\"7.00\" fill=\"#e63946\"/></svg>", CKR="<svg width=\"100%\" height=\"100%\" viewBox=\"0 0 100 100\" style=\"display:block;overflow:visible\"><circle cx=\"50.0\" cy=\"50.0\" r=\"50.0\" fill=\"#fff\"/><circle cx=\"50.0\" cy=\"50.0\" r=\"39.00\" fill=\"none\" stroke=\"#0b2a4a\" stroke-width=\"4.00\" stroke-dasharray=\"2.75 17.67\" transform=\"rotate(-1.5 50.0 50.0)\"/><g class=\"hh\" style=\"transform-origin:50.0px 50.0px;transform-box:view-box\"><line x1=\"50.0\" y1=\"50.0\" x2=\"50.0\" y2=\"27.50\" stroke=\"#e63946\" stroke-width=\"8.00\" stroke-linecap=\"round\" transform=\"rotate(-55 50.0 50.0)\"/></g><g class=\"mh\" style=\"transform-origin:50.0px 50.0px;transform-box:view-box\"><line x1=\"50.0\" y1=\"50.0\" x2=\"50.0\" y2=\"18.00\" stroke=\"#0b2a4a\" stroke-width=\"8.00\" stroke-linecap=\"round\" transform=\"rotate(60 50.0 50.0)\"/></g><circle cx=\"50.0\" cy=\"50.0\" r=\"7.00\" fill=\"#e63946\"/></svg>", NAVY='#0b2a4a', RED='#e63946', GREY='#5a6577';
+const $=id=>document.getElementById(id); let kind='card', photo='';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const v=id=>esc($(id).value);
+const LOGO=(mm,rev)=>`<div class="lg" style="font-size:${mm}mm;color:${rev?'#fff':NAVY}"><span>সময়</span><i style="width:${mm*.76}mm;height:${mm*.76}mm;margin:0 ${mm*.12}mm">${rev?CKR:CKP}</i><span>রেখা</span></div>`;
+const MARK=(mm,rev)=>`<i style="display:inline-block;width:${mm}mm;height:${mm}mm">${rev?CKR:CKP}</i>`;
+const B=3;
+const SIZES={card:[95,57],id:[60,91.6],lh:[216,303],env:[226,116]};
+function pages(){
+ if(kind==='card') return [
+  `<div style="position:absolute;inset:0;background:${NAVY};display:grid;place-items:center">${LOGO(10.5,1)}</div><div style="position:absolute;left:0;right:0;bottom:0;height:${B+2.5}mm;background:${RED}"></div>`,
+  `<div style="position:absolute;left:${B+6}mm;top:${B+6}mm">${LOGO(5.2)}</div>
+   <div style="position:absolute;left:${B+6}mm;top:${B+19}mm;font:700 4.2mm UNB;color:${NAVY}">${v('name')}</div>
+   <div style="position:absolute;left:${B+6}mm;top:${B+24.5}mm;font:400 2.8mm UNB;color:${GREY}">${v('title')}</div>
+   <div style="position:absolute;left:${B+6}mm;top:${B+31}mm;font:400 2.6mm/1.55 UNB">${v('phone')}<br>${v('email')}<br>${v('web')}</div>
+   <div style="position:absolute;right:0;top:0;bottom:0;width:${B+2.5}mm;background:${NAVY}"></div>`];
+ if(kind==='id') return [
+  `<div style="position:absolute;left:0;right:0;top:0;height:${B+22}mm;background:${NAVY};display:grid;place-items:center;padding-top:${B}mm">${LOGO(6.4,1)}</div>
+   <div style="position:absolute;left:50%;top:${B+27}mm;transform:translateX(-50%);width:24mm;height:28mm;border:.5mm solid ${NAVY};border-radius:2mm;overflow:hidden;display:grid;place-items:center;font:400 2.6mm UNB;color:${GREY};background:#f3f5f9 center/cover no-repeat ${photo?`url(${photo})`:''}">${photo?'':'ছবি'}</div>
+   <div style="position:absolute;left:0;right:0;top:${B+58}mm;text-align:center;font:700 3.8mm UNB;color:${NAVY}">${v('name')}</div>
+   <div style="position:absolute;left:0;right:0;top:${B+63.5}mm;text-align:center;font:400 2.7mm UNB;color:${GREY}">${v('title')}</div>
+   <div style="position:absolute;left:0;right:0;bottom:0;height:${B+10}mm;background:${RED};color:#fff;font:700 3.2mm UNB;display:grid;place-items:center;padding-bottom:${B}mm">পরিচয়পত্র নং: ${v('idno')}</div>`,
+  `<div style="position:absolute;inset:0;padding:${B+7}mm ${B+6}mm;font:400 2.6mm/1.6 UNB">
+   <div style="text-align:center;margin-bottom:4mm">${MARK(14)}</div>
+   এই কার্ডের বাহক সময়রেখা-র একজন কর্মী। কার্ডটি পাওয়া গেলে নিচের ঠিকানায় ফেরত দেওয়ার অনুরোধ রইল।<br><br>
+   রক্তের গ্রুপ: ${v('blood')}<br>মেয়াদ: ${v('exp')}<br><br>${v('addr')}<br>${v('web')}
+   <div style="position:absolute;left:${B+6}mm;right:${B+6}mm;bottom:${B+8}mm;border-top:.3mm solid ${GREY};text-align:center;padding-top:1mm;color:${GREY}">কর্তৃপক্ষের স্বাক্ষর</div></div>`];
+ if(kind==='lh') return [
+  `<div style="position:absolute;left:${B+18}mm;top:${B+14}mm">${LOGO(11)}</div>
+   <div style="position:absolute;right:${B+18}mm;top:${B+17}mm;text-align:right;font:400 3.2mm/1.6 UNB;color:${GREY}">${v('phone')}<br>${v('email')}<br>${v('web')}</div>
+   <div style="position:absolute;left:${B+18}mm;right:${B+18}mm;top:${B+36}mm;height:.6mm;background:${NAVY}"></div>
+   <div style="position:absolute;left:0;right:0;bottom:${B+12}mm;height:1.6mm;background:${RED}"></div>
+   <div style="position:absolute;left:0;right:0;bottom:0;height:${B+12}mm;background:${NAVY};color:#c5d0e3;font:400 3mm UNB;display:flex;align-items:center;justify-content:center;padding-bottom:${B}mm">${v('addr')}</div>`];
+ return [`<div style="position:absolute;left:${B+12}mm;top:${B+10}mm">${LOGO(8)}</div>
+   <div style="position:absolute;left:${B+12}mm;top:${B+24}mm;font:400 3mm/1.6 UNB;color:${GREY}">${v('addr')}<br>${v('web')}</div>
+   <div style="position:absolute;left:0;right:0;bottom:0;height:${B+4}mm;background:${NAVY}"></div>`];
+}
+function draw(){const [w,h]=SIZES[kind];const z=kind==='lh'?0.9:(kind==='env'?1.1:2.2);
+ $('stage').innerHTML=pages().map(p=>`<div class="pg cur" style="width:${w}mm;height:${h}mm;zoom:${z}">${p}</div>`).join('');
+ $('ps').textContent=`@page{size:${w}mm ${h}mm;margin:0}`;
+ document.querySelectorAll('.f').forEach(f=>f.classList.toggle('on',f.dataset.f.split(' ').includes(kind)));}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));kind=b.dataset.k;draw();});
+document.querySelectorAll('input:not([type=file])').forEach(i=>i.oninput=draw);
+$('photo').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{photo=r.result;draw()};r.readAsDataURL(f)};
+$('print').onclick=()=>{document.fonts.ready.then(()=>window.print())};
+document.fonts.ready.then(draw);draw();
+</script></body></html>

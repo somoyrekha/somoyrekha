@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=1920"><style>@font-face{font-family:UNB;src:url(UNBangla-Bold.ttf);font-weight:700}@font-face{font-family:UNB;src:url(UNBangla-Regular.ttf);font-weight:400}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent;font-family:UNB}
+@keyframes sp{to{transform:rotate(360deg)}}
+.logo{display:flex;align-items:center;font:700 var(--fs) UNB;color:#fff;line-height:1}
+</style>
+<script>
+const P=new URLSearchParams(location.search);const bn=s=>String(s).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+</script><style>
+#b{position:absolute;left:0;right:0;bottom:86px;display:flex;align-items:stretch;animation:up .6s cubic-bezier(.2,.8,.2,1) both}@keyframes up{from{transform:translateY(200%)}}
+#l{background:#fff;color:#e63946;font:700 40px UNB;display:flex;align-items:center;padding:0 30px;animation:fl 1s steps(1) infinite}@keyframes fl{50%{background:#e63946;color:#fff}}
+#t{flex:1;background:#e63946;color:#fff;font:700 46px/1.25 UNB;padding:18px 34px}
+</style></head><body><div id=b><div id=l>ব্রেকিং</div><div id=t>এখানে ব্রেকিং নিউজের শিরোনাম</div></div>
+<script>if(P.get('text'))document.getElementById('t').textContent=P.get('text');</script></body></html>

@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=1920"><style>@font-face{font-family:UNB;src:url(UNBangla-Bold.ttf);font-weight:700}@font-face{font-family:UNB;src:url(UNBangla-Regular.ttf);font-weight:400}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent;font-family:UNB}
+@keyframes sp{to{transform:rotate(360deg)}}
+.logo{display:flex;align-items:center;font:700 var(--fs) UNB;color:#fff;line-height:1}
+</style>
+<script>
+const P=new URLSearchParams(location.search);const bn=s=>String(s).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+</script><style>
+body{background:#0b2a4a}#bgline{position:absolute;left:0;right:0;top:960px;height:4px;background:rgba(255,255,255,.12)}
+#wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
+#h{font:700 96px UNB;margin-top:60px}#s{font:400 40px UNB;color:#c5d0e3;margin-top:14px}#cd{font:700 120px UNB;color:#e63946;margin-top:30px}
+</style></head><body><div id=bgline></div><div id=wrap><div class="logo" style="--fs:110px"><span>সময়</span><span style="margin:0 13.2px"><svg width="83.6" height="83.6" viewBox="0 0 83.6 83.6" style="display:block;overflow:visible"><circle cx="41.8" cy="41.8" r="41.8" fill="#fff"/><circle cx="41.8" cy="41.8" r="32.60" fill="none" stroke="#0b2a4a" stroke-width="3.34" stroke-dasharray="2.30 14.77" transform="rotate(-1.5 41.8 41.8)"/><g class="hh" style="animation:sp 72s linear infinite;transform-origin:41.8px 41.8px;transform-box:view-box"><line x1="41.8" y1="41.8" x2="41.8" y2="22.99" stroke="#e63946" stroke-width="6.69" stroke-linecap="round" transform="rotate(-55 41.8 41.8)"/></g><g class="mh" style="animation:sp 6s linear infinite;transform-origin:41.8px 41.8px;transform-box:view-box"><line x1="41.8" y1="41.8" x2="41.8" y2="15.05" stroke="#0b2a4a" stroke-width="6.69" stroke-linecap="round" transform="rotate(60 41.8 41.8)"/></g><circle cx="41.8" cy="41.8" r="5.85" fill="#e63946"/></svg></span><span>রেখা</span></div><div id=h>একটু পরেই শুরু হচ্ছে</div><div id=s>সাথেই থাকুন</div><div id=cd></div><script>let e=Date.now()+(+(P.get("min")||5))*60000;setInterval(()=>{let s=Math.max(0,Math.round((e-Date.now())/1000));document.getElementById("cd").textContent=bn(String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"))},250)</script></div>
+<script>if(P.get('title'))document.getElementById('h').textContent=P.get('title');if(P.get('sub'))document.getElementById('s').textContent=P.get('sub');</script></body></html>

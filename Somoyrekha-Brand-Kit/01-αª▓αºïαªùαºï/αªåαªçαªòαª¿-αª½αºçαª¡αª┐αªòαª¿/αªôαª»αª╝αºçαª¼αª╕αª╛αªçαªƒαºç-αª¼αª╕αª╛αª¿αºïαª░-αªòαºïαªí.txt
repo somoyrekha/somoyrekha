@@ -1,0 +1,8 @@
+এই লাইনগুলো ওয়েবসাইটের প্রতিটা পাতার <head> অংশে বসান। ফাইলগুলো সাইটের মূল ফোল্ডারে রাখুন।
+(somoyrekhabd.com-এ এগুলো আগেই বসানো আছে।)
+
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0b2a4a">

@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=1920"><style>@font-face{font-family:UNB;src:url(UNBangla-Bold.ttf);font-weight:700}@font-face{font-family:UNB;src:url(UNBangla-Regular.ttf);font-weight:400}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent;font-family:UNB}
+@keyframes sp{to{transform:rotate(360deg)}}
+.logo{display:flex;align-items:center;font:700 var(--fs) UNB;color:#fff;line-height:1}
+</style>
+<script>
+const P=new URLSearchParams(location.search);const bn=s=>String(s).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+</script><style>
+#bar{position:absolute;left:0;right:0;bottom:0;height:86px;display:flex;background:#0b2a4a}
+#lab{background:#e63946;color:#fff;font:700 38px UNB;display:flex;align-items:center;gap:14px;padding:0 30px;flex:none;z-index:2}
+#vw{flex:1;overflow:hidden;position:relative}#run{position:absolute;white-space:nowrap;top:50%;transform:translateY(-50%);font:400 38px UNB;color:#fff;will-change:transform}
+#run span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#e63946;margin:0 30px 6px}
+#lg{flex:none;background:#fff;display:flex;align-items:center;padding:0 22px}
+</style></head><body>
+<div id=bar><div id=lab><svg width="44" height="44" viewBox="0 0 44 44" style="display:block;overflow:visible"><circle cx="22.0" cy="22.0" r="22.0" fill="#fff"/><circle cx="22.0" cy="22.0" r="17.16" fill="none" stroke="#0b2a4a" stroke-width="1.76" stroke-dasharray="1.21 7.77" transform="rotate(-1.5 22.0 22.0)"/><g class="hh" style="animation:sp 72s linear infinite;transform-origin:22.0px 22.0px;transform-box:view-box"><line x1="22.0" y1="22.0" x2="22.0" y2="12.10" stroke="#e63946" stroke-width="3.52" stroke-linecap="round" transform="rotate(-55 22.0 22.0)"/></g><g class="mh" style="animation:sp 6s linear infinite;transform-origin:22.0px 22.0px;transform-box:view-box"><line x1="22.0" y1="22.0" x2="22.0" y2="7.92" stroke="#0b2a4a" stroke-width="3.52" stroke-linecap="round" transform="rotate(60 22.0 22.0)"/></g><circle cx="22.0" cy="22.0" r="3.08" fill="#e63946"/></svg><span id=lt>সর্বশেষ</span></div><div id=vw><div id=run></div></div><div id=lg><div class="logo" style="--fs:34px;color:#0b2a4a"><span>সময়</span><span style="margin:0 4.08px"><svg width="25.84" height="25.84" viewBox="0 0 25.84 25.84" style="display:block;overflow:visible"><circle cx="12.92" cy="12.92" r="12.92" fill="#0b2a4a"/><circle cx="12.92" cy="12.92" r="10.08" fill="none" stroke="#fff" stroke-width="1.03" stroke-dasharray="0.71 4.57" transform="rotate(-1.5 12.92 12.92)"/><g class="hh" style="animation:sp 72s linear infinite;transform-origin:12.92px 12.92px;transform-box:view-box"><line x1="12.92" y1="12.92" x2="12.92" y2="7.11" stroke="#e63946" stroke-width="2.07" stroke-linecap="round" transform="rotate(-55 12.92 12.92)"/></g><g class="mh" style="animation:sp 6s linear infinite;transform-origin:12.92px 12.92px;transform-box:view-box"><line x1="12.92" y1="12.92" x2="12.92" y2="4.65" stroke="#fff" stroke-width="2.07" stroke-linecap="round" transform="rotate(60 12.92 12.92)"/></g><circle cx="12.92" cy="12.92" r="1.81" fill="#e63946"/></svg></span><span>রেখা</span></div></div></div>
+<script>
+const items=(P.get('text')||'প্রথম খবরের শিরোনাম|দ্বিতীয় খবরের শিরোনাম|তৃতীয় খবরের শিরোনাম|সময়রেখা: সময়ের খবর, সময়মতো').split('|');
+if(P.get('label'))document.getElementById('lt').textContent=P.get('label');
+const run=document.getElementById('run');run.innerHTML=items.map(t=>'<span>'+t.replace(/</g,'&lt;')+'</span>').join('');
+let x=30;const sp=+(P.get('speed')||120);let last=performance.now();
+(function f(n){x-=sp*(n-last)/1000;last=n;if(x<-run.offsetWidth)x=document.getElementById('vw').offsetWidth;run.style.transform='translate('+x+'px,-50%)';requestAnimationFrame(f)})(last);
+</script></body></html>

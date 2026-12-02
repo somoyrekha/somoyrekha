@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=1920"><style>@font-face{font-family:UNB;src:url(UNBangla-Bold.ttf);font-weight:700}@font-face{font-family:UNB;src:url(UNBangla-Regular.ttf);font-weight:400}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent;font-family:UNB}
+@keyframes sp{to{transform:rotate(360deg)}}
+.logo{display:flex;align-items:center;font:700 var(--fs) UNB;color:#fff;line-height:1}
+</style>
+<script>
+const P=new URLSearchParams(location.search);const bn=s=>String(s).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+</script><style>
+#box{position:absolute;left:48px;top:40px;display:flex;align-items:stretch;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#lg{background:#0b2a4a;padding:14px 22px}#live{background:#e63946;color:#fff;font:700 34px UNB;display:flex;align-items:center;gap:12px;padding:0 24px}
+#dot{width:16px;height:16px;border-radius:50%;background:#fff;animation:bl 1.2s infinite}@keyframes bl{50%{opacity:.25}}
+#time{position:absolute;right:48px;top:40px;background:rgba(11,42,74,.92);color:#fff;border-radius:14px;padding:12px 24px;text-align:right}
+#t{font:700 40px UNB}#d{font:400 22px UNB;color:#c5d0e3}
+</style></head><body>
+<div id=box><div id=lg><div class="logo" style="--fs:44px"><span>সময়</span><span style="margin:0 5.279999999999999px"><svg width="33.44" height="33.44" viewBox="0 0 33.44 33.44" style="display:block;overflow:visible"><circle cx="16.72" cy="16.72" r="16.72" fill="#fff"/><circle cx="16.72" cy="16.72" r="13.04" fill="none" stroke="#0b2a4a" stroke-width="1.34" stroke-dasharray="0.92 5.91" transform="rotate(-1.5 16.72 16.72)"/><g class="hh" style="animation:sp 72s linear infinite;transform-origin:16.72px 16.72px;transform-box:view-box"><line x1="16.72" y1="16.72" x2="16.72" y2="9.20" stroke="#e63946" stroke-width="2.68" stroke-linecap="round" transform="rotate(-55 16.72 16.72)"/></g><g class="mh" style="animation:sp 6s linear infinite;transform-origin:16.72px 16.72px;transform-box:view-box"><line x1="16.72" y1="16.72" x2="16.72" y2="6.02" stroke="#0b2a4a" stroke-width="2.68" stroke-linecap="round" transform="rotate(60 16.72 16.72)"/></g><circle cx="16.72" cy="16.72" r="2.34" fill="#e63946"/></svg></span><span>রেখা</span></div></div><div id=live><span id=dot></span><span id=lt>সরাসরি</span></div></div>
+<div id=time><div id=t></div><div id=d></div></div>
+<script>
+if(P.get('label'))document.getElementById('lt').textContent=P.get('label');
+if(P.get('clock')==='0')document.getElementById('time').style.display='none';
+function tick(){const n=new Date();const tz={timeZone:'Asia/Dhaka'};
+const h=+n.toLocaleString('en-US',{...tz,hour:'numeric',hour12:false})%24,m=+n.toLocaleString('en-US',{...tz,minute:'numeric'});
+const per=h<4?'রাত':h<6?'ভোর':h<12?'সকাল':h<15?'দুপুর':h<18?'বিকেল':h<20?'সন্ধ্যা':'রাত';const h12=(h%12)||12;
+document.getElementById('t').textContent=per+' '+bn(h12)+':'+bn(String(m).padStart(2,'0'));
+document.getElementById('d').textContent=n.toLocaleDateString('bn-BD',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+tick();setInterval(tick,1000);
+</script></body></html>
