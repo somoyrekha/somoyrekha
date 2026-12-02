@@ -1,10 +1,9 @@
-# সময়রেখা: রিভিউ → প্রকাশ → সাইট আপডেট
+# সময়রেখা: সাইট বানানো ও প্রকাশ
+# চলে: main-এ কিছু বদলালে (Pages CMS থেকে সেভ), আর টেলিগ্রাম লিসেনার খবর প্রকাশ করলে।
 name: publish
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '*/5 * * * *'     # প্রতি ৫ মিনিটে টেলিগ্রাম দেখে (GitHub কখনো কখনো কয়েক মিনিট দেরি করে)
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,34 +13,7 @@ concurrency:
   group: publish
   cancel-in-progress: false
 jobs:
-  review:
-    runs-on: ubuntu-latest
-    outputs:
-      changed: ${{ steps.tg.outputs.changed }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install pyyaml
-      - id: tg
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASS: ${{ secrets.SMTP_PASS }}
-          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
-        run: python tools/telegram_review.py
-      - name: Commit
-        run: |
-          git config user.name "somoyrekha-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet || (git commit -m "প্রকাশ/রিভিউ $(date -u +%FT%TZ)" && git push)
   deploy:
-    needs: review
-    if: github.event_name != 'schedule' || needs.review.outputs.changed == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -58,7 +30,7 @@ jobs:
           git config user.name "somoyrekha-bot"
           git config user.email "bot@users.noreply.github.com"
           git add media/cards
-          git diff --cached --quiet || (git commit -m "শেয়ার-ছবি" && git push)
+          git diff --cached --quiet || (git commit -m "শেয়ার-ছবি" && git pull -q --rebase && git push)
       - run: python build.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

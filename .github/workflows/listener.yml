@@ -1,0 +1,44 @@
+# সময়রেখা: টেলিগ্রাম রিভিউ বট — সবসময় চালু থাকে
+# প্রতিটা চালান প্রায় ৬ ঘণ্টা; শেষ হলে নিজেই আবার শুরু করে। কোনো কারণে থেমে গেলে
+# প্রতি আধা ঘণ্টার নির্ধারিত চালান আবার চালু করে দেয়।
+name: telegram-listener
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/listen.py', 'tools/telegram_review.py', '.github/workflows/listener.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: telegram-listener
+  cancel-in-progress: false
+jobs:
+  listen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q pyyaml
+      - name: শোনা (টেলিগ্রাম)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "somoyrekha-bot"
+          git config user.email "bot@users.noreply.github.com"
+          python tools/listen.py
+      - name: আবার চালু
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run listener.yml --ref main || true

@@ -31,13 +31,18 @@ STATE_F = ROOT / 'state' / 'telegram.json'
 SITE = json.loads((ROOT / 'data' / 'site.json').read_text(encoding='utf-8'))
 CATS = {c['slug']: c['name'] for c in json.loads((ROOT / 'data' / 'categories.json').read_text(encoding='utf-8'))}
 changed = False
+POLL = int(os.environ.get('TG_POLL', '0') or 0)  # লিসেনারে ৫০ সেকেন্ড অপেক্ষা করে চাপের জন্য
 
 def api(method, **params):
     data = urllib.parse.urlencode({k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v) for k, v in params.items()}).encode()
-    with urllib.request.urlopen(f'https://api.telegram.org/bot{TOKEN}/{method}', data, timeout=30) as r:
+    with urllib.request.urlopen(f'https://api.telegram.org/bot{TOKEN}/{method}', data, timeout=30 + POLL) as r:
         j = json.load(r)
     if not j.get('ok'): raise RuntimeError(j)
     return j['result']
+
+def soft(method, **params):
+    try: return api(method, **params)
+    except Exception as e: print(method, 'হয়নি:', e)
 
 def read_md(p):
     t = pathlib.Path(p).read_text(encoding='utf-8')
@@ -93,10 +98,9 @@ def main():
     st = json.loads(STATE_F.read_text()) if STATE_F.exists() else {'offset': 0, 'sent': {}}
     sent = st.setdefault('sent', {})
     # ১. চাপ আর রিপ্লাই পড়া
-    wi = api('getWebhookInfo')
-    print('webhook:', 'আছে' if wi.get('url') else 'নেই', '| অপেক্ষমাণ আপডেট:', wi.get('pending_update_count'))
-    ups = api('getUpdates', offset=st.get('offset', 0), timeout=0, allowed_updates=['callback_query', 'message'])
-    print('আপডেট পাওয়া গেল:', len(ups), [('চাপ' if u.get('callback_query') else 'বার্তা') for u in ups])
+    ups = api('getUpdates', offset=st.get('offset', 0), timeout=POLL, allowed_updates=['callback_query', 'message'])
+    if ups: print('আপডেট পাওয়া গেল:', len(ups), [('চাপ' if u.get('callback_query') else 'বার্তা') for u in ups])
+    done_now = set()
     for up in ups:
         st['offset'] = up['update_id'] + 1
         cq = up.get('callback_query')
@@ -104,6 +108,10 @@ def main():
             if str(cq['message']['chat']['id']) != CHAT: continue
             act, _, key = cq['data'].partition('|')
             name = next((n for n in sent if n.startswith(key)), key)
+            if name in done_now or (name not in sent and not (ROOT / 'drafts' / name).exists()):
+                soft('answerCallbackQuery', callback_query_id=cq['id'], text='আগেই করা হয়েছে')
+                continue
+            done_now.add(name)
             if act in ('p', 'b'):
                 url = publish(name, act == 'b')
                 note = f'✅ প্রকাশিত{" (ব্রেকিং)" if act=="b" else ""}\n{url}' if url else '⚠️ খসড়াটি আর নেই (আগেই প্রকাশ/বাতিল হয়েছে)'
@@ -113,8 +121,8 @@ def main():
                     (ROOT / 'drafts' / 'rejected').mkdir(exist_ok=True); p.rename(ROOT / 'drafts' / 'rejected' / name); changed = True
                 note = '❌ বাতিল করা হয়েছে'
             sent.pop(name, None)
-            api('answerCallbackQuery', callback_query_id=cq['id'], text=note.split('\n')[0])
-            api('editMessageReplyMarkup', chat_id=CHAT, message_id=cq['message']['message_id'], reply_markup={'inline_keyboard': []})
+            soft('answerCallbackQuery', callback_query_id=cq['id'], text=note.split('\n')[0])   # পুরোনো চাপে টেলিগ্রাম ভুল দেয় — তাতে কাজ থামবে না
+            soft('editMessageReplyMarkup', chat_id=CHAT, message_id=cq['message']['message_id'], reply_markup={'inline_keyboard': []})
             api('sendMessage', chat_id=CHAT, text=note, reply_to_message_id=cq['message']['message_id'], disable_web_page_preview=False)
             continue
         msg = up.get('message') or {}
