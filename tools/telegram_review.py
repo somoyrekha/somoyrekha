@@ -93,7 +93,11 @@ def main():
     st = json.loads(STATE_F.read_text()) if STATE_F.exists() else {'offset': 0, 'sent': {}}
     sent = st.setdefault('sent', {})
     # ১. চাপ আর রিপ্লাই পড়া
-    for up in api('getUpdates', offset=st.get('offset', 0), timeout=0, allowed_updates=['callback_query', 'message']):
+    wi = api('getWebhookInfo')
+    print('webhook:', 'আছে' if wi.get('url') else 'নেই', '| অপেক্ষমাণ আপডেট:', wi.get('pending_update_count'))
+    ups = api('getUpdates', offset=st.get('offset', 0), timeout=0, allowed_updates=['callback_query', 'message'])
+    print('আপডেট পাওয়া গেল:', len(ups), [('চাপ' if u.get('callback_query') else 'বার্তা') for u in ups])
+    for up in ups:
         st['offset'] = up['update_id'] + 1
         cq = up.get('callback_query')
         if cq:
