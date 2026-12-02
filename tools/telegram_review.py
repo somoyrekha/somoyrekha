@@ -25,8 +25,8 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TZ = dt.timezone(dt.timedelta(hours=6))
 NOW = dt.datetime.now(TZ)
-TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
-CHAT = str(os.environ.get('TELEGRAM_CHAT_ID', ''))
+TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
+CHAT = str(os.environ.get('TELEGRAM_CHAT_ID', '')).strip()
 STATE_F = ROOT / 'state' / 'telegram.json'
 SITE = json.loads((ROOT / 'data' / 'site.json').read_text(encoding='utf-8'))
 CATS = {c['slug']: c['name'] for c in json.loads((ROOT / 'data' / 'categories.json').read_text(encoding='utf-8'))}
