@@ -54,7 +54,7 @@ aside h3{grid-column:1/-1;margin:8px 4px 2px}aside small{display:none}aside butt
 </style></head><body>
 <header><h1>সময়রেখা এডিটর</h1><p>কী বানাবেন বেছে নিন → নাম, শিরোনাম বা ছবি বদলান → নামিয়ে নিন। ইন্টারনেট লাগে না।</p></header>
 <div class="wrap">
-<aside id="menu"></aside><datalist id="cats"><option value="জাতীয়"><option value="রাজনীতি"><option value="অর্থনীতি"><option value="সারাদেশ"><option value="আন্তর্জাতিক"><option value="খেলা"><option value="বিনোদন"><option value="প্রযুক্তি"><option value="মতামত"><option value="শিক্ষা"><option value="স্বাস্থ্য"><option value="জীবনযাপন"><option value="আইন-আদালত"><option value="পরিবেশ"><option value="প্রবাস"><option value="ধর্ম"><option value="চাকরি"><option value="ফিচার"><option value="ভিডিও"><option value="ছবি"></datalist>
+<aside id="menu"></aside><datalist id="cats"><option value="বিস্তারিত কমেন্টে"><option value="এইমাত্র পাওয়া"><option value="ব্রেকিং"><option value="জাতীয়"><option value="রাজনীতি"><option value="অর্থনীতি"><option value="সারাদেশ"><option value="আন্তর্জাতিক"><option value="খেলা"><option value="বিনোদন"><option value="প্রযুক্তি"><option value="মতামত"><option value="শিক্ষা"><option value="স্বাস্থ্য"><option value="জীবনযাপন"><option value="আইন-আদালত"><option value="পরিবেশ"><option value="প্রবাস"><option value="ধর্ম"><option value="চাকরি"><option value="ফিচার"><option value="ভিডিও"><option value="ছবি"></datalist>
 <section class="form" id="form"></section>
 <section class="sub" id="subw" hidden><iframe id="subf" title="অন্য এডিটর"></iframe></section>
 <section class="view"><div class="pv" id="pv"><div class="sc" id="sc"><div id="art"></div></div></div><div class="size" id="size"></div></section>
@@ -68,6 +68,8 @@ const SC={primary:{text:NAVY,face:NAVY,tick:'#fff',hour:RED,minute:'#fff',hub:RE
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const br=s=>esc(s).replace(/\n/g,'<br>');
+// *শব্দ* → রঙিন (ফেসবুক কার্ডে মূল কথাটা চোখে পড়ে)
+const hl=(s,c)=>esc(s).replace(/\*([^*\n]+)\*/g,`<span style="color:${c||'#ffd23f'}">$1</span>`).replace(/\*/g,'').replace(/\n/g,'<br>');
 const smart=t=>typeof t!=='string'||t.startsWith('data:')?t:t.replace(/(^|[\s(\[{—-])"/g,'$1“').replace(/"/g,'”').replace(/(^|[\s(\[{—-])'/g,'$1‘').replace(/'/g,'’');
 const SV=()=>Object.fromEntries(Object.entries(vals).map(([k,v])=>[k,smart(v)]));
 const BN=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
@@ -85,28 +87,31 @@ const logo=(s,fs)=>`<div style="display:flex;align-items:center;color:${SC[s].te
 function photo(f,txt){
  if(f.photo)return `<img src="${f.photo}" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:${f.px}% ${f.py}%;transform:scale(${f.pz/100});transform-origin:${f.px}% ${f.py}%">`;
  return `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#2a4f7a,#5b8fc4 60%,#9cc3e6);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.8);font:400 46px UNB">${txt==null?'এখানে খবরের ছবি':txt}</div>`}
-const foot=(H,f,fs)=>`<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.18);padding-top:${H*.018}px">${logo('reverse',fs||H*.042)}<span style="color:#b9c6dc;font:400 ${H*.024}px UNB">${esc(f.date)}</span></div>`;
+const foot=(H,f,fs,L)=>`<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid ${L?'#e3e8ef':'rgba(255,255,255,.18)'};padding-top:${H*.018}px">${logo(L?'primary':'reverse',fs||H*.042)}<span style="color:${L?'#5a6577':'#b9c6dc'};font:400 ${H*.024}px UNB">${esc(f.date)}</span></div>`;
 function card(W,H,ph,f,kind){
- const fs=W<H*1.2?H*.058:H*.075;
+ const fs=W<H*1.2?H*.058:H*.075,L=f.sty==='light';
  const top=kind==='breaking'?`<div style="position:absolute;left:0;right:0;top:0;height:${H*.085}px;background:${RED};display:flex;align-items:center;gap:22px;padding:0 44px;color:#fff;font:700 ${H*.045}px UNB">${clock(H*.055,'reverse')}ব্রেকিং নিউজ</div>`:'';
- return `<div style="position:absolute;left:0;right:0;top:0;height:${ph}px;overflow:hidden">${photo(f)}</div>${top}
-<div style="position:absolute;left:0;right:0;top:${ph}px;bottom:0;background:${NAVY};padding:${H*.035}px 52px ${H*.03}px;display:flex;flex-direction:column">
-${f.cat.trim()?`<div style="align-self:flex-start;background:${RED};color:#fff;font:700 ${H*.026}px UNB;padding:6px 18px 10px;border-radius:8px;margin-top:-${H*.06}px">${esc(f.cat)}</div>`:''}
-<div data-fit data-min="${fs*.6}" style="color:#fff;font:700 ${fs}px/1.3 UNB;margin-top:${H*.02}px;flex:1;min-height:0;overflow:hidden">${br(f.head)}</div>${foot(H,f)}</div>`}
+ const fade=L?`<div style="position:absolute;left:0;right:0;top:${ph-H*.12}px;height:${H*.12+2}px;background:linear-gradient(rgba(255,255,255,0),#fff)"></div>`:'';
+ return `<div style="position:absolute;left:0;right:0;top:0;height:${ph}px;overflow:hidden">${photo(f)}</div>${fade}${top}
+<div style="position:absolute;left:0;right:0;top:${ph}px;bottom:0;background:${L?'#fff':NAVY};padding:${H*.035}px 52px ${H*.03}px;display:flex;flex-direction:column">
+${f.cat.trim()?`<div style="align-self:${L?'center':'flex-start'};background:${RED};color:#fff;font:700 ${H*.026}px UNB;padding:6px 18px 10px;border-radius:8px;margin-top:-${H*.06}px">${esc(f.cat)}</div>`:''}
+<div data-fit data-min="${fs*.6}" style="color:${L?NAVY:'#fff'};font:700 ${fs}px/1.3 UNB;margin-top:${H*.02}px;flex:1;min-height:0;overflow:hidden;${L?'text-align:center':''}">${hl(f.head,L?RED:'#ffd23f')}</div>${foot(H,f,0,L)}</div>`}
 const F={
  photo:{k:'photo',t:'photo',l:'ছবি'},
  cat:{k:'cat',l:'বিভাগ (তালিকা থেকে বাছুন বা নিজে লিখুন; ফাঁকা রাখলে লাল ঘর থাকবে না)',v:'জাতীয়',list:'cats'},
- head:{k:'head',t:'area',l:'শিরোনাম',v:'রাজধানীতে নতুন মেট্রো লাইনের কাজ শুরু, শেষ হবে ২০২৮ সালে'},
+ sty:{k:'sty',t:'select',l:'কার্ডের রং',v:'dark',o:[['dark','গাঢ় — নেভি পটভূমি, সাদা লেখা'],['light','হালকা — সাদা পটভূমি, ছবি মিলিয়ে যায় (প্রথম আলো/সময় টিভির ধরনে)']]},
+ head:{k:'head',t:'area',l:'শিরোনাম — যে কথাটা রঙিন করতে চান তার দুই পাশে * দিন, যেমন: *৫ জন নিহত*',v:'রাজধানীতে নতুন মেট্রো লাইনের কাজ শুরু, শেষ হবে ২০২৮ সালে'},
  date:{k:'date',l:'তারিখ',v:TODAY}};
 const T=[
-{g:'খবরের ছবি-কার্ড',id:'sq',n:'খবরের কার্ড, বর্গ',s:'ফেসবুক, ইনস্টাগ্রাম · ১০৮০×১০৮০',W:1080,H:1080,f:[F.photo,F.cat,F.head,F.date],r:f=>card(1080,1080,600,f)},
-{g:'খবরের ছবি-কার্ড',id:'pt',n:'খবরের কার্ড, লম্বা',s:'ফেসবুক, ইনস্টাগ্রাম · ১০৮০×১৩৫০',W:1080,H:1350,f:[F.photo,F.cat,F.head,F.date],r:f=>card(1080,1350,800,f)},
-{g:'খবরের ছবি-কার্ড',id:'bk',n:'ব্রেকিং কার্ড',s:'১০৮০×১০৮০',W:1080,H:1080,f:[F.photo,F.cat,{...F.head,v:'এইমাত্র পাওয়া: সংসদে নতুন বাজেট পাস হয়েছে'},F.date],r:f=>card(1080,1080,600,f,'breaking')},
-{g:'খবরের ছবি-কার্ড',id:'qt',n:'উক্তি কার্ড',s:'কারো কথা উদ্ধৃত করতে · ১০৮০×১০৮০',W:1080,H:1080,f:[{k:'q',t:'area',l:'উক্তি',v:'দেশের মানুষের জন্য স্বাস্থ্যসেবা আরও সহজ করাই আমাদের প্রথম কাজ'},{k:'who',l:'বক্তার নাম',v:'বক্তার নাম'},{k:'role',l:'পদবি, প্রতিষ্ঠান',v:'পদবি, প্রতিষ্ঠান'},F.date],
- r:f=>`<div style="position:absolute;inset:0;background:${NAVY};padding:90px 80px;display:flex;flex-direction:column"><div style="font:700 240px/0.8 Georgia,serif;color:${RED}">“</div>
-<div data-fit data-min="38" style="color:#fff;font:700 62px/1.4 UNB;flex:1;min-height:0;overflow:hidden">${br(f.q)}</div>
-<div style="color:#fff;font:700 40px UNB">${esc(f.who)}</div><div style="color:#b9c6dc;font:400 30px UNB;margin-bottom:40px">${esc(f.role)}</div>
-<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.2);padding-top:26px">${logo('reverse',44)}<span style="color:#b9c6dc;font:400 26px UNB">${esc(f.date)}</span></div></div>`},
+{g:'খবরের ছবি-কার্ড',id:'sq',n:'খবরের কার্ড, বর্গ',s:'ফেসবুক, ইনস্টাগ্রাম · ১০৮০×১০৮০',W:1080,H:1080,f:[F.photo,F.cat,F.head,F.sty,F.date],r:f=>card(1080,1080,600,f)},
+{g:'খবরের ছবি-কার্ড',id:'pt',n:'খবরের কার্ড, লম্বা',s:'ফেসবুক, ইনস্টাগ্রাম · ১০৮০×১৩৫০',W:1080,H:1350,f:[F.photo,F.cat,F.head,F.sty,F.date],r:f=>card(1080,1350,800,f)},
+{g:'খবরের ছবি-কার্ড',id:'bk',n:'ব্রেকিং কার্ড',s:'১০৮০×১০৮০',W:1080,H:1080,f:[F.photo,F.cat,{...F.head,v:'এইমাত্র পাওয়া: সংসদে নতুন বাজেট পাস হয়েছে'},F.sty,F.date],r:f=>card(1080,1080,600,f,'breaking')},
+{g:'খবরের ছবি-কার্ড',id:'qt',n:'উক্তি কার্ড',s:'কারো কথা উদ্ধৃত করতে · ১০৮০×১০৮০',W:1080,H:1080,f:[{k:'q',t:'area',l:'উক্তি (রঙিন করতে *শব্দ* লিখুন)',v:'দেশের মানুষের জন্য স্বাস্থ্যসেবা আরও সহজ করাই আমাদের প্রথম কাজ'},{k:'who',l:'বক্তার নাম',v:'বক্তার নাম'},{k:'role',l:'পদবি, প্রতিষ্ঠান',v:'পদবি, প্রতিষ্ঠান'},{...F.photo,l:'বক্তার ছবি (ঐচ্ছিক — দিলে ডান পাশে বসবে, মুখ চেনা গেলে বেশি মানুষ থামে)'},F.date],
+ r:f=>{const P=!!f.photo,w=P?600:920;return `<div style="position:absolute;inset:0;background:${NAVY}"></div>${P?`<div style="position:absolute;right:0;top:0;bottom:150px;width:560px;overflow:hidden">${photo(f)}</div><div style="position:absolute;right:0;top:0;bottom:150px;width:560px;background:linear-gradient(90deg,${NAVY} 0,rgba(11,42,74,.6) 22%,rgba(11,42,74,0) 55%)"></div>`:''}
+<div style="position:absolute;left:80px;top:80px;width:${w}px;bottom:150px;display:flex;flex-direction:column"><div style="font:700 240px/0.8 Georgia,serif;color:${RED}">“</div>
+<div data-fit data-min="34" style="color:#fff;font:700 ${P?56:62}px/1.4 UNB;flex:1;min-height:0;overflow:hidden">${hl(f.q)}</div>
+<div style="color:#fff;font:700 40px UNB;margin-top:10px">${esc(f.who)}</div><div style="color:#b9c6dc;font:400 30px UNB">${esc(f.role)}</div></div>
+<div style="position:absolute;left:80px;right:80px;bottom:0;height:150px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.2)">${logo('reverse',44)}<span style="color:#b9c6dc;font:400 26px UNB">${esc(f.date)}</span></div>`}},
 {g:'খবরের ছবি-কার্ড',id:'sk',n:'শোক সংবাদ',s:'১০৮০×১০৮০',W:1080,H:1080,f:[{...F.photo,l:'মরহুমের ছবি'},{k:'name',l:'মরহুমের নাম',v:'মরহুমের নাম'},{k:'about',t:'area',l:'সংক্ষিপ্ত পরিচয়',v:'সংক্ষিপ্ত পরিচয়। মৃত্যুর তারিখ ও স্থান।'}],
  r:f=>`<div style="position:absolute;inset:0;background:#1b1b1b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#eee;padding:80px">
 <div style="position:relative;width:300px;height:300px;border-radius:50%;overflow:hidden;background:#3a3a3a;border:6px solid #555;flex:none">${f.photo?photo(f):'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#999;font:400 30px UNB">ছবি</div>'}</div>
@@ -115,14 +120,14 @@ const T=[
 {g:'খবরের ছবি-কার্ড',id:'st',n:'স্টোরি / রিলস কভার',s:'১০৮০×১৯২০',W:1080,H:1920,f:[F.photo,F.cat,F.head,{k:'cta',l:'নিচের লেখা',v:'বিস্তারিত পড়ুন সময়রেখায়'}],
  r:f=>`<div style="position:absolute;left:0;right:0;top:0;height:1150px;overflow:hidden">${photo(f)}</div><div style="position:absolute;left:60px;top:80px">${logo('reverse',56)}</div>
 <div style="position:absolute;left:0;right:0;top:1100px;bottom:0;background:${NAVY};padding:60px 70px;display:flex;flex-direction:column">${f.cat.trim()?`<div style="align-self:flex-start;background:${RED};color:#fff;font:700 38px UNB;padding:6px 22px 12px;border-radius:10px">${esc(f.cat)}</div>`:''}
-<div data-fit data-min="44" style="color:#fff;font:700 70px/1.32 UNB;margin-top:30px;flex:1;min-height:0;overflow:hidden">${br(f.head)}</div><div style="color:#b9c6dc;font:400 36px UNB;margin-top:20px">${esc(f.cta)}</div></div>`},
+<div data-fit data-min="44" style="color:#fff;font:700 70px/1.32 UNB;margin-top:30px;flex:1;min-height:0;overflow:hidden">${hl(f.head)}</div><div style="color:#b9c6dc;font:400 36px UNB;margin-top:20px">${esc(f.cta)}</div></div>`},
 {g:'খবরের ছবি-কার্ড',id:'yt',n:'ইউটিউব থাম্বনেইল',s:'১২৮০×৭২০',W:1280,H:720,f:[F.photo,{k:'head',t:'area',l:'বড় লেখা (ছোট রাখুন)',v:'মেট্রোর নতুন লাইন: কবে, কোথায়?'},{k:'btn',l:'লাল বোতামের লেখা (ফাঁকা রাখলে থাকবে না)',v:'বিস্তারিত'}],
  r:f=>`${photo(f,'')}<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,42,74,.95) 0 46%,rgba(11,42,74,0) 75%)"></div><div style="position:absolute;left:60px;top:60px">${logo('reverse',48)}</div>
-<div data-fit data-min="50" style="position:absolute;left:60px;top:180px;width:640px;height:${f.btn?370:460}px;overflow:hidden;color:#fff;font:700 84px/1.22 UNB">${br(f.head)}</div>
+<div data-fit data-min="50" style="position:absolute;left:60px;top:180px;width:640px;height:${f.btn?370:460}px;overflow:hidden;color:#fff;font:700 84px/1.22 UNB">${hl(f.head)}</div>
 ${f.btn?`<div style="position:absolute;left:60px;bottom:60px;background:${RED};color:#fff;font:700 40px UNB;padding:8px 26px 14px;border-radius:10px">${esc(f.btn)}</div>`:''}`},
 {g:'খবরের ছবি-কার্ড',id:'og',n:'ওয়েবসাইট শেয়ার ছবি',s:'লিংক শেয়ারের ছবি · ১২০০×৬৩০',W:1200,H:630,f:[F.photo,F.cat,F.head,F.date],
  r:f=>`<div style="position:absolute;left:0;top:0;bottom:0;width:600px;overflow:hidden">${photo(f,'')}</div><div style="position:absolute;left:600px;right:0;top:0;bottom:0;background:${NAVY};padding:46px 48px 36px;display:flex;flex-direction:column">
-${f.cat.trim()?`<div style="align-self:flex-start;background:${RED};color:#fff;font:700 26px UNB;padding:4px 16px 9px;border-radius:8px">${esc(f.cat)}</div>`:''}<div data-fit data-min="30" style="color:#fff;font:700 46px/1.3 UNB;margin-top:22px;flex:1;min-height:0;overflow:hidden">${br(f.head)}</div>
+${f.cat.trim()?`<div style="align-self:flex-start;background:${RED};color:#fff;font:700 26px UNB;padding:4px 16px 9px;border-radius:8px">${esc(f.cat)}</div>`:''}<div data-fit data-min="30" style="color:#fff;font:700 46px/1.3 UNB;margin-top:22px;flex:1;min-height:0;overflow:hidden">${hl(f.head)}</div>
 <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.18);padding-top:18px">${logo('reverse',34)}<span style="color:#b9c6dc;font:400 22px UNB">${esc(f.date)}</span></div></div>`},
 {g:'খবরের ছবি-কার্ড',id:'dg',n:'আজকের শীর্ষ খবর',s:'৫টা শিরোনাম · ১০৮০×১৩৫০',W:1080,H:1350,f:[F.date,{k:'list',t:'area',l:'শিরোনামগুলো (প্রতিটা আলাদা লাইনে, ৫টা পর্যন্ত)',v:'প্রথম শীর্ষ খবরের শিরোনাম এখানে\nদ্বিতীয় খবরের শিরোনাম, এক বা দুই লাইনে\nতৃতীয় খবরের শিরোনাম\nচতুর্থ খবরের শিরোনাম\nপঞ্চম খবরের শিরোনাম'}],
  r:f=>{const L=f.list.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,5);return `<div style="position:absolute;inset:0;background:${NAVY};padding:70px 70px 50px;display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:center">${logo('reverse',52)}<div style="color:#c5d0e3;font:400 28px UNB">${esc(f.date)}</div></div><div style="font:700 76px UNB;color:#fff;margin:50px 0 20px">আজকের শীর্ষ খবর</div>
@@ -331,7 +336,7 @@ function reelHTML(f,mode){
 <div style="position:absolute;left:28px;right:28px;top:16px;height:2px;background:rgba(255,255,255,.55)"></div><div style="position:absolute;left:28px;right:28px;bottom:66px;height:2px;background:rgba(255,255,255,.55)"></div>
 <div style="position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font:400 29px UNB">${GLOBE(28)}${esc(f.src)}</div></div>`;
  if(!full)h+=`<div style="position:absolute;left:0;right:0;top:${by+boxH+44}px;text-align:center;color:#c5d0e3;font:400 34px UNB;${b}">সময়ের খবর, সময়মতো</div>`;
- h+=`<div id="rlhd" data-fit data-min="40" style="position:absolute;left:80px;right:80px;top:${by+30}px;height:${boxH-110}px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font:700 66px/1.34 UNB;${V('head')}"><div id="rlht">${br(f.head)}</div></div>`;
+ h+=`<div id="rlhd" data-fit data-min="40" style="position:absolute;left:80px;right:80px;top:${by+30}px;height:${boxH-110}px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font:700 66px/1.34 UNB;${V('head')}"><div id="rlht">${hl(f.head)}</div></div>`;
  if(String(f.cat||'').trim())h+=`<div id="rlpill" style="position:absolute;left:0;right:0;top:${by-30}px;display:flex;justify-content:center;${V('pill')}"><span style="background:${NAVY};color:#fff;font:700 34px/1 UNB;padding:12px 30px 18px;border-radius:40px;border:3px solid #fff">${esc(f.cat)}</span></div>`;
  return h}
 // ক্যানভাসে চলন্ত ঘড়ি (লোগোর ঘড়ির মতোই)
