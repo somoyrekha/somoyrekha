@@ -14,8 +14,8 @@ if ($Search) {
   $r = Invoke-RestMethod -Uri $u -Headers @{ 'User-Agent' = $UA } -TimeoutSec 40
   $list = @()
   foreach ($p in $r.query.pages.PSObject.Properties.Value) {
-    $ii = $p.imageinfo[0]; $m = $ii.extmetadata; $d = Clean $m.ImageDescription.value
-    $list += [ordered]@{ title = $p.title; w = $ii.width; h = $ii.height; license = $m.LicenseShortName.value; artist = Clean $m.Artist.value; desc = $d.Substring(0, [Math]::Min(200, $d.Length)); thumb = $ii.thumburl }
+    $ii = $p.imageinfo[0]; $m = $ii.extmetadata; $desc = Clean $m.ImageDescription.value
+    $list += [ordered]@{ title = $p.title; w = $ii.width; h = $ii.height; license = $m.LicenseShortName.value; artist = Clean $m.Artist.value; desc = $desc.Substring(0, [Math]::Min(200, $desc.Length)); thumb = $ii.thumburl }
   }
   $list | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 "$D\cands.json"
   "candidates: $($list.Count) -> $D\cands.json"
