@@ -177,10 +177,10 @@ def header(active=''):
 <button class="burger" aria-label="মেনু" aria-expanded="false" data-burger><i></i><i></i><i></i></button>
 <a class="logo" href="/" aria-label="সময়রেখা — প্রথম পাতা"><img src="/assets/logo-animated.svg" alt="সময়রেখা" width="280" height="69"></a>
 <form class="hsearch" action="/search/" role="search"><input name="q" type="search" placeholder="খবর খুঁজুন" aria-label="খবর খুঁজুন"><button aria-label="খুঁজুন">খুঁজুন</button></form>
-{'<a class="hbtn" href="/newsletter/">নিউজলেটার</a>' if SITE.get('newsletter_action') else ''}<a class="msearch" href="/search/" aria-label="খবর খুঁজুন"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></a></div></header>
+{'<a class="hbtn" href="/newsletter/">নিউজলেটার</a>' if SITE.get('newsletter_action') else ''}<a class="hbtn" href="/send-news/">খবর পাঠান</a><a class="msearch" href="/search/" aria-label="খবর খুঁজুন"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></a></div></header>
 <nav class="nav" aria-label="বিভাগ"><div class="wrap"><ul><li><a href="/"{" aria-current=page" if active=="home" else ""}>প্রথম পাতা</a></li>{nav}<li class="morenav"><button aria-expanded="false" data-more>আরও</button><ul>{more}<li><a href="/latest/">সর্বশেষ</a></li><li><a href="/archive/">আর্কাইভ</a></li></ul></li></ul></div></nav></div>
 <div class="ticker" data-ticker hidden><div class="wrap"><b>ব্রেকিং</b><div class="tk"><div class="tkin"></div></div></div></div>'''
-TRUST = [('about', 'আমাদের সম্পর্কে'), ('team', 'সম্পাদকীয় দল'), ('contact', 'যোগাযোগ'), ('ethics', 'সম্পাদকীয় ও নৈতিকতা নীতি'),
+TRUST = [('about', 'আমাদের সম্পর্কে'), ('team', 'সম্পাদকীয় দল'), ('contact', 'যোগাযোগ'), ('send-news', 'খবর পাঠান'), ('ethics', 'সম্পাদকীয় ও নৈতিকতা নীতি'),
          ('corrections', 'সংশোধনী'), ('fact-check', 'তথ্য যাচাই নীতি'),
          ('ownership', 'মালিকানা ও আয়'), ('advertise', 'বিজ্ঞাপন'), ('privacy', 'গোপনীয়তা নীতি'), ('terms', 'ব্যবহারের শর্ত')]
 def footer():
@@ -227,6 +227,33 @@ def org_ld():
             'ethicsPolicy': u('/ethics/'), 'diversityPolicy': u('/ethics/')}
 
 # ---------- পাতাগুলো ----------
+# ---------- ইউটিউব চ্যানেলের ভিডিও (প্রতিবার সাইট বানানোর সময় নতুনগুলো আনে) ----------
+YT_CHANNEL = 'UCyTBZSRxC2d4bfYn6yJNVPw'
+def fetch_youtube():
+    import urllib.request
+    try:
+        x = urllib.request.urlopen(f'https://www.youtube.com/feeds/videos.xml?channel_id={YT_CHANNEL}', timeout=20).read().decode('utf-8', 'replace')
+    except Exception as e:
+        print('ইউটিউব ভিডিও আনা গেল না:', e); return []
+    out = []
+    for m in re.finditer(r'<entry>(.*?)</entry>', x, re.S):
+        e = m.group(1)
+        vid = re.search(r'<yt:videoId>([\w-]+)</yt:videoId>', e); t = re.search(r'<title>(.*?)</title>', e, re.S)
+        d = re.search(r'<published>(.*?)</published>', e)
+        if vid and t: out.append({'id': vid.group(1), 'title': html.unescape(t.group(1)).strip(), 'date': d.group(1) if d else ''})
+    return out
+YT = []
+def yt_cards(items):
+    return ''.join(f'<figure class="ytv" data-yt="{v["id"]}"><button type="button" aria-label="ভিডিও চালান: {esc(v["title"])}">'
+                   f'<img src="https://i.ytimg.com/vi/{v["id"]}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><span class="play"></span></button>'
+                   f'<figcaption>{esc(v["title"])}</figcaption></figure>' for v in items)
+def yt_block(n=4):
+    if not YT: return ''
+    yt_link = SITE.get('social', {}).get('ইউটিউব', '')
+    return (f'<section class="wrap ytblock"><header class="sech"><h2><a href="/video/">ভিডিও</a></h2>'
+            f'<a class="all" href="{esc(yt_link) or "/video/"}" target="_blank" rel="noopener">ইউটিউবে সব ভিডিও</a></header>'
+            f'<div class="ytgrid">{yt_cards(YT[:n])}</div></section>')
+
 def build_home(arts, popular):
     if not arts:
         body = f'''<h1 class="sr">সময়রেখা — সময়ের খবর, সময়মতো</h1><div class="wrap soon"><div class="soon-main"><h2>শিগগিরই প্রথম খবর আসছে</h2><p>সময়রেখা বাংলাদেশ ও বিশ্বের খবর দেবে সময়মতো, যাচাই করে। প্রথম খবর প্রকাশ হলেই এখানে দেখতে পাবেন।</p><p class="soon-links"><a class="btn" href="/about/">আমাদের সম্পর্কে</a> <a class="btn ghost" href="/contact/">যোগাযোগ</a></p></div><aside class="side">{newsletter_box()}{widgets()}</aside></div>'''
@@ -253,9 +280,10 @@ def build_home(arts, popular):
         if i == 2: blocks.append(f'<div class="wrap">{ad("leaderboard")}</div>')
     ld = [org_ld(), {'@context': 'https://schema.org', '@type': 'WebSite', 'name': SITE['name'], 'url': BASE + '/',
           'potentialAction': {'@type': 'SearchAction', 'target': BASE + '/search/?q={q}', 'query-input': 'required name=q'}}]
+    if YT: blocks.insert(min(2, len(blocks)), yt_block(4))
     write('/', page(SITE['name'], f'<h1 class="sr">সময়রেখা — সময়ের খবর, সময়মতো</h1>{top}{"".join(blocks)}', active='home', jsonld=ld))
 
-def listing(title, items, path, active='', intro='', crumbs=None):
+def listing(title, items, path, active='', intro='', crumbs=None, extra=''):
     pages = max(1, math.ceil(len(items) / PER_PAGE))
     for p in range(1, pages + 1):
         chunk = items[(p-1)*PER_PAGE:p*PER_PAGE]
@@ -265,7 +293,7 @@ def listing(title, items, path, active='', intro='', crumbs=None):
             pag = '<nav class="pager" aria-label="পাতা">' + (f'<a href="{path if p==2 else f"{path}page/{p-1}/"}">← আগের</a>' if p > 1 else '') + f'<span>পাতা {bn(p)} / {bn(pages)}</span>' + (f'<a href="{path}page/{p+1}/">পরের →</a>' if p < pages else '') + '</nav>'
         first = card(chunk[0], 'feature', True) if chunk and p == 1 else ''
         rest = chunk[1:] if p == 1 else chunk
-        body = f'''<div class="wrap listing"><header class="lh"><h1>{esc(title)}</h1>{f"<p>{intro}</p>" if intro else ""}</header>
+        body = f'''<div class="wrap listing"><header class="lh"><h1>{esc(title)}</h1>{f"<p>{intro}</p>" if intro else ""}</header>{extra if p == 1 else ""}
 <div class="lgrid"><div>{first}<div class="list">{"".join(card(a, "row", True) for a in rest) or "<p class=empty>এখানে এখনো কোনো খবর নেই।</p>"}</div>{pag}</div>
 <aside class="side">{ad("rect")}{newsletter_box()}</aside></div></div>'''
         ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': title, 'url': u(pp)}]
@@ -444,10 +472,13 @@ def main():
         rec = [a for a in arts if a['published'] > NOW - dt.timedelta(days=3)] or arts
         popular += [a for a in sorted(rec, key=lambda a: (bool(a.get('lead')) + bool(a.get('breaking')), a['published']), reverse=True) if a not in popular]
     popular = popular[:10]
+    global YT
+    YT = fetch_youtube()
     copy_assets()
     build_home(arts, popular)
     for a in arts: build_article(a, arts, popular)
-    for c in CATS: listing(c['name'], [a for a in arts if a['category'] == c['slug']], f'/{c["slug"]}/', active=c['slug'], intro=c.get('desc', ''))
+    for c in CATS: listing(c['name'], [a for a in arts if a['category'] == c['slug']], f'/{c["slug"]}/', active=c['slug'], intro=c.get('desc', ''),
+                           extra=f'<div class="ytgrid big">{yt_cards(YT[:12])}</div>' if c['slug'] == 'video' and YT else '')
     listing('সর্বশেষ খবর', arts, '/latest/', intro='সব বিভাগের খবর, নতুনগুলো আগে।')
     listing('জনপ্রিয় খবর', popular, '/popular/')
     for s, au in AUTH.items():
