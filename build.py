@@ -120,19 +120,7 @@ def tabs(latest, popular):
 <button role="tab" aria-selected="true" data-tab="0">সর্বশেষ</button><button role="tab" aria-selected="false" data-tab="1">জনপ্রিয়</button></div>
 <div class="tabpane" data-pane="0">{rail(latest)}</div><div class="tabpane" data-pane="1" hidden>{rail(popular, "জনপ্রিয়", "/popular/")}</div></section>'''
 ADS = rj('data/ads.json', {'items': []}).get('items', [])   # টেলিগ্রাম/CMS থেকে দেওয়া কোম্পানির বিজ্ঞাপন
-AH_WA = 'https://wa.me/8801644396203?text=' + quote('সময়রেখা থেকে বিজ্ঞাপন দেখে যোগাযোগ করছি')
-def ah_ad(slot):
-    """AH Marketing-এর বিজ্ঞাপন (HTML; বড় জায়গায় অ্যানিমেটেড, ছোট জায়গায় স্থির)"""
-    anim = slot in ('billboard', 'half', 'leaderboard')
-    words = ['ফেসবুক পেজ ম্যানেজমেন্ট', 'বিজ্ঞাপন ও কাস্টমার', 'লোগো ও ব্র্যান্ডিং', 'ওয়েবসাইট ও অটোমেশন']
-    rot = ('<span class="ah-rot" aria-hidden="true">' + ''.join(f'<i>{w}</i>' for w in words) + '</span>'
-           '<span class="sr">' + ', '.join(words) + '</span>') if anim else f'<span class="ah-svc">{" · ".join(words[:3])}</span>'
-    return (f'<a class="ah ah-{slot}{" ah-anim" if anim else ""}" href="{AH_WA}" target="_blank" rel="sponsored noopener">'
-            f'<img class="ah-logo" src="/assets/ads/ah-logo.svg" alt="" width="64" height="64">'
-            f'<span class="ah-txt"><b class="ah-name">AH Marketing</b>'
-            f'<span class="ah-h">আপনার ব্যবসা অনলাইনে বড় করুন</span>{rot}'
-            f'<span class="ah-tag">সৎ ও হালাল ডিজিটাল মার্কেটিং · খিলক্ষেত, ঢাকা</span></span>'
-            f'<span class="ah-cta">হোয়াটসঅ্যাপে কথা বলুন<small>০১৬৪৪-৩৯৬২০৩</small></span></a>')
+from ah_ads import ah_ad   # AH Marketing-এর বিজ্ঞাপন (ah_ads.py)
 def ad(slot):
     sizes = {'leaderboard': ('728x90', 'house-ad-leaderboard-728x90.png', 'house-ad-mobile-banner-320x100.png'),
              'billboard': ('970x250', 'house-ad-billboard-970x250.png', 'house-ad-medium-rectangle-300x250.png'),

@@ -1,0 +1,136 @@
+"""AH Marketing-এর বিজ্ঞাপন — বিকাশ/নগদ ঘরানার: এক রঙের উজ্জ্বল পট, একটা বড় কথা, একটা ছবি, একটা বোতাম।
+SVG-তে আঁকা, তাই যেকোনো মাপে ঝকঝকে; সাইটের বাংলা ফন্টেই লেখা। বড় জায়গায় অ্যানিমেশন, ছোটতে স্থির।"""
+from urllib.parse import quote
+
+WA = 'https://wa.me/8801644396203?text=' + quote('সময়রেখা থেকে বিজ্ঞাপন দেখে যোগাযোগ করছি')
+IND, IND2, SKY, YEL, INK = '#4F46E5', '#6366F1', '#38BDF8', '#FACC15', '#1E1B4B'
+PHONE = '০১৬৪৪-৩৯৬২০৩'
+
+
+def _bubble(x, y, w, icon, text, d, size=15, anim=True):
+    h = size * 2.4
+    cls = f' class="ahb" style="animation-delay:{d}s"' if anim else ''
+    return (f'<g{cls}><g transform="translate({x} {y})">'
+            f'<rect width="{w}" height="{h}" rx="{h/2}" fill="#fff" filter="url(#ahsh)"/>'
+            f'<circle cx="{h/2}" cy="{h/2}" r="{h*0.32}" fill="{icon[0]}"/>'
+            f'<text x="{h/2}" y="{h/2 + size*0.36}" font-size="{size}" text-anchor="middle" fill="#fff" font-weight="700">{icon[1]}</text>'
+            f'<text x="{h*0.95}" y="{h/2 + size*0.36}" font-size="{size}" fill="{INK}" font-weight="700">{text}</text></g></g>')
+
+
+def _phone(x, y, s, anim=True):
+    """হাতে ধরা ফোন: ফেসবুক-পেজের মতো পোস্ট আর বাড়তে থাকা বার চার্ট (s = মাপের গুণ)"""
+    W, H = 150 * s, 290 * s
+    bars = ''
+    for i, (bh, c) in enumerate([(0.35, '#C7D2FE'), (0.55, '#A5B4FC'), (0.75, IND2), (1.0, IND)]):
+        bx = 22 * s + i * 27 * s; full = 80 * s; hh = full * bh
+        st = f'transform-origin:{bx}px {150*s+full}px' + (f';animation-delay:{0.2 + i*0.15:.2f}s' if anim else '')
+        bars += f'<rect{" class=\"ahbar\"" if anim else ""} x="{bx}" y="{150*s + full - hh}" width="{18*s}" height="{hh}" rx="{3*s}" fill="{c}" style="{st}"/>'
+    return (f'<g transform="translate({x} {y})">'
+            f'<rect width="{W}" height="{H}" rx="{22*s}" fill="{INK}"/>'
+            f'<rect x="{7*s}" y="{7*s}" width="{W-14*s}" height="{H-14*s}" rx="{16*s}" fill="#fff"/>'
+            f'<rect x="{W/2-20*s}" y="{12*s}" width="{40*s}" height="{6*s}" rx="{3*s}" fill="{INK}"/>'
+            f'<circle cx="{26*s}" cy="{42*s}" r="{10*s}" fill="{IND}"/>'
+            f'<rect x="{42*s}" y="{35*s}" width="{60*s}" height="{6*s}" rx="{3*s}" fill="#CBD5E1"/>'
+            f'<rect x="{42*s}" y="{45*s}" width="{38*s}" height="{5*s}" rx="{2.5*s}" fill="#E2E8F0"/>'
+            f'<rect x="{16*s}" y="{62*s}" width="{W-32*s}" height="{6*s}" rx="{3*s}" fill="#E2E8F0"/>'
+            f'<rect x="{16*s}" y="{73*s}" width="{(W-32*s)*0.7}" height="{6*s}" rx="{3*s}" fill="#E2E8F0"/>'
+            f'<rect x="{14*s}" y="{90*s}" width="{W-28*s}" height="{148*s}" rx="{8*s}" fill="#EEF2FF"/>'
+            f'<path d="M{20*s} {140*s} L{55*s} {125*s} L{85*s} {130*s} L{125*s} {100*s}" stroke="{SKY}" stroke-width="{4*s}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<circle cx="{125*s}" cy="{100*s}" r="{5*s}" fill="{SKY}"/>'
+            f'{bars}'
+            f'<rect x="{16*s}" y="{248*s}" width="{34*s}" height="{14*s}" rx="{7*s}" fill="#DBEAFE"/>'
+            f'<rect x="{56*s}" y="{248*s}" width="{34*s}" height="{14*s}" rx="{7*s}" fill="#DBEAFE"/>'
+            f'<rect x="{96*s}" y="{248*s}" width="{36*s}" height="{14*s}" rx="{7*s}" fill="{IND}"/>'
+            f'</g>')
+
+
+def _defs(uid):
+    return (f'<defs><filter id="ahsh{uid}" x="-20%" y="-30%" width="140%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#1E1B4B" flood-opacity=".28"/></filter>'
+            f'<clipPath id="ahc{uid}"><rect width="100%" height="100%" rx="8"/></clipPath></defs>')
+
+
+def _logo(x, y, s, light=True):
+    return (f'<image href="/assets/ads/ah-logo.svg" x="{x}" y="{y}" width="{s}" height="{s}"/>'
+            f'<text x="{x + s*1.2}" y="{y + s*0.68}" font-size="{s*0.5}" font-weight="700" fill="#fff" '
+            f'font-family="Poppins,system-ui,sans-serif" letter-spacing=".5">AH Marketing</text>')
+
+
+def _cta(x, y, w, h, text, sub=None):
+    t = f'<text x="{x + w/2}" y="{y + h*0.47 if sub else y + h*0.64}" font-size="{h*0.38 if sub else h*0.42}" text-anchor="middle" font-weight="700" fill="{IND}">{text}</text>'
+    if sub: t += f'<text x="{x + w/2}" y="{y + h*0.82}" font-size="{h*0.27}" text-anchor="middle" fill="{IND}">{sub}</text>'
+    return f'<g class="ahcta"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h/2}" fill="#fff"/>{t}</g>'
+
+
+def _bg(W, H, uid, cx, cy, r):
+    return (f'<rect width="{W}" height="{H}" fill="{IND}"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{IND2}"/>'
+            f'<circle cx="{cx + r*0.55}" cy="{cy - r*0.6}" r="{r*0.45}" fill="{SKY}" opacity=".35"/>')
+
+
+import itertools
+_N = itertools.count(1)
+
+def svg(kind, anim):
+    uid = f'{kind}{next(_N)}'   # প্রতিটি বিজ্ঞাপনের আলাদা id (লুকানো কপির id ধার করলে ছবি ভাঙে)
+    if kind == 'billboard':      # ৯৭০×২৫০
+        W, H = 970, 250
+        body = (_bg(W, H, uid, 800, 210, 230) + _logo(40, 22, 32)
+                + f'<text x="40" y="100" font-size="40" font-weight="700" fill="#fff">পেজে শুধু লাইক নয়, <tspan fill="{YEL}">আসুক আসল কাস্টমার</tspan></text>'
+                + f'<text x="40" y="136" font-size="17" fill="#E0E7FF">ফেসবুক পেজ · বিজ্ঞাপন · ব্র্যান্ডিং · ওয়েবসাইট — সৎ ও হালাল মার্কেটিং</text>'
+                + _phone(735, 26, 1.0, anim)
+                + _bubble(560, 150, 190, ('#22C55E', '✓'), 'নতুন অর্ডার এসেছে', 0.6, 15, anim)
+                + _bubble(600, 196, 170, (SKY, '✉'), 'নতুন মেসেজ ৩টি', 1.3, 15, anim)
+                + _cta(40, 164, 230, 54, 'কল করুন', PHONE))
+    elif kind == 'billboard_m':  # মোবাইলে ৩০০×২৫০
+        W, H = 300, 250
+        body = (_bg(W, H, uid, 250, 230, 150) + _logo(18, 16, 26)
+                + f'<text x="18" y="84" font-size="25" font-weight="700" fill="#fff">পেজে শুধু লাইক নয়,</text>'
+                + f'<text x="18" y="118" font-size="25" font-weight="700" fill="{YEL}">আসুক আসল কাস্টমার</text>'
+                + _phone(200, 132, 0.55, anim)
+                + _bubble(18, 140, 160, ('#22C55E', '✓'), 'নতুন অর্ডার এসেছে', 0.6, 13, anim)
+                + _cta(18, 196, 160, 40, 'কল করুন', PHONE))
+    elif kind == 'leaderboard':  # ৭২৮×৯০
+        W, H = 728, 90
+        body = (_bg(W, H, uid, 640, 110, 120) + f'<image href="/assets/ads/ah-logo.svg" x="16" y="17" width="56" height="56"/>'
+                + f'<text x="86" y="44" font-size="25" font-weight="700" fill="#fff">পেজে আসুক <tspan fill="{YEL}">আসল কাস্টমার</tspan></text>'
+                + f'<text x="86" y="70" font-size="14" fill="#E0E7FF">AH Marketing · ফেসবুক পেজ, বিজ্ঞাপন, ব্র্যান্ডিং</text>'
+                + _bubble(388, 25, 170, ('#22C55E', '✓'), 'নতুন অর্ডার এসেছে', 0.6, 14, anim)
+                + _cta(574, 20, 138, 50, 'কল করুন', PHONE))
+    elif kind == 'leaderboard_m':  # মোবাইলে ৩২০×১০০
+        W, H = 320, 100
+        body = (_bg(W, H, uid, 290, 110, 90) + f'<image href="/assets/ads/ah-logo.svg" x="12" y="14" width="40" height="40"/>'
+                + f'<text x="62" y="34" font-size="17" font-weight="700" fill="#fff">পেজে আসুক</text>'
+                + f'<text x="62" y="56" font-size="17" font-weight="700" fill="{YEL}">আসল কাস্টমার</text>'
+                + f'<text x="12" y="84" font-size="11.5" fill="#E0E7FF">AH Marketing · সৎ ও হালাল</text>'
+                + _cta(196, 30, 112, 40, 'কল করুন', PHONE))
+    elif kind == 'rect':         # ৩০০×২৫০ (স্থির)
+        W, H = 300, 250
+        body = (_bg(W, H, uid, 260, 240, 150) + _logo(18, 16, 26)
+                + f'<text x="18" y="82" font-size="24" font-weight="700" fill="#fff">পেজে শুধু লাইক নয়,</text>'
+                + f'<text x="18" y="114" font-size="24" font-weight="700" fill="{YEL}">আসুক আসল কাস্টমার</text>'
+                + f'<text x="18" y="142" font-size="12.5" fill="#E0E7FF">ফেসবুক পেজ · বিজ্ঞাপন · ব্র্যান্ডিং</text>'
+                + _phone(198, 150, 0.52, False)
+                + _cta(18, 186, 160, 44, 'কল করুন', PHONE))
+    else:                        # half ৩০০×৬০০
+        W, H = 300, 600
+        body = (_bg(W, H, uid, 150, 560, 230) + _logo(24, 26, 32)
+                + f'<text x="24" y="122" font-size="33" font-weight="700" fill="#fff">পেজে শুধু</text>'
+                + f'<text x="24" y="164" font-size="33" font-weight="700" fill="#fff">লাইক নয়,</text>'
+                + f'<text x="24" y="206" font-size="33" font-weight="700" fill="{YEL}">আসুক আসল</text>'
+                + f'<text x="24" y="248" font-size="33" font-weight="700" fill="{YEL}">কাস্টমার</text>'
+                + f'<text x="24" y="282" font-size="14" fill="#E0E7FF">ফেসবুক পেজ · বিজ্ঞাপন · ব্র্যান্ডিং · ওয়েবসাইট</text>'
+                + _phone(90, 300, 0.7, anim)
+                + _bubble(18, 330, 170, ('#22C55E', '✓'), 'নতুন অর্ডার এসেছে', 0.6, 14, anim)
+                + _bubble(120, 400, 160, (SKY, '✉'), 'নতুন মেসেজ ৩টি', 1.3, 14, anim)
+                + _cta(40, 526, 220, 54, 'কল করুন', PHONE))
+    body = body.replace('url(#ahsh)', f'url(#ahsh{uid})')
+    return (f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="AH Marketing: পেজে শুধু লাইক নয়, আসুক আসল কাস্টমার। কল করুন {PHONE}" '
+            f'font-family="UNB,\'Noto Sans Bengali\',sans-serif">{_defs(uid)}<g clip-path="url(#ahc{uid})">{body}</g></svg>')
+
+
+def ah_ad(slot):
+    anim = slot in ('billboard', 'half', 'leaderboard')
+    inner = svg(slot, anim)
+    if slot in ('billboard', 'leaderboard'):   # মোবাইলের জন্য আলাদা মাপ
+        inner = f'<span class="ah-d">{inner}</span><span class="ah-m">{svg(slot + "_m", anim)}</span>'
+    return f'<a class="ah ah-{slot}{" ah-anim" if anim else ""}" href="{WA}" target="_blank" rel="sponsored noopener">{inner}</a>'
