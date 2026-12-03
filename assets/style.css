@@ -113,7 +113,7 @@ button,input,select{font:inherit}
 
 /* বিজ্ঞাপন */
 .ad{text-align:center;margin:22px auto}
-.ad span{display:block;font-size:11.5px;color:#9aa3b2;margin-bottom:3px}
+.ad>span{display:block;font-size:11.5px;color:#9aa3b2;margin-bottom:3px}
 .ad img{margin:0 auto;height:auto}
 .side .ad{margin:0}
 
@@ -305,8 +305,8 @@ select option:checked{background:var(--mist)}
 .ahm:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(79,70,229,.25)}
 .ahm:focus-visible{outline:3px solid #38BDF8;outline-offset:3px}
 .ahm-leaderboard{max-width:728px}.ahm-billboard{max-width:970px}.ahm-rect{max-width:300px}.ahm-half{max-width:300px}
-.ahm-m{display:none}
-@media (max-width:760px){.ahm-d{display:none}.ahm-m{display:block}.ahm-leaderboard{max-width:320px}.ahm-billboard{max-width:300px}}
+.ahm .ahm-d{display:block}.ahm .ahm-m{display:none}
+@media (max-width:760px){.ahm .ahm-d{display:none}.ahm .ahm-m{display:block}.ahm-leaderboard{max-width:320px}.ahm-billboard{max-width:300px}}
 .ahm-anim .ahb{opacity:0;animation:ahpop 6s infinite;transform-box:fill-box;transform-origin:left center}
 @keyframes ahpop{0%{opacity:0;transform:translateY(10px) scale(.92)}8%,80%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateY(-6px)}}
 .ahm-anim .ahbar{animation:ahgrow 6s infinite;transform-box:fill-box;transform-origin:bottom}
