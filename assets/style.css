@@ -314,3 +314,18 @@ select option:checked{background:var(--mist)}
 @media (prefers-reduced-motion:reduce){.ahm-anim .ahb{animation:none;opacity:1}.ahm-anim .ahbar{animation:none}}
 .ad [hidden]{display:none!important}
 .ad video{max-width:100%;height:auto;display:block;margin:0 auto}
+
+/* ---------- ইউটিউব ভিডিও ---------- */
+.ytblock{margin-top:28px}
+.ytgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.ytgrid.big{grid-template-columns:repeat(3,1fr);margin:6px 0 28px}
+.ytv{margin:0}
+.ytv button{position:relative;display:block;width:100%;padding:0;border:0;background:#000;cursor:pointer;aspect-ratio:16/9;overflow:hidden;border-radius:6px}
+.ytv img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s,opacity .3s}
+.ytv button:hover img{transform:scale(1.04);opacity:.85}
+.ytv .play{position:absolute;left:50%;top:50%;width:58px;height:40px;margin:-20px 0 0 -29px;border-radius:12px;background:var(--red)}
+.ytv .play::after{content:"";position:absolute;left:23px;top:11px;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #fff}
+.ytv iframe{width:100%;aspect-ratio:16/9;border:0;display:block;border-radius:6px}
+.ytv figcaption{font-weight:700;font-size:16px;line-height:1.45;margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:900px){.ytgrid,.ytgrid.big{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.ytgrid,.ytgrid.big{grid-template-columns:1fr}}
