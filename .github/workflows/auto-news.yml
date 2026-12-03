@@ -21,8 +21,9 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-        run: python tools/auto_news.py
+        run: python -u tools/auto_news.py
       - name: রাখা
+        if: always()
         run: |
           git config user.name "somoyrekha-bot"
           git config user.email "bot@users.noreply.github.com"

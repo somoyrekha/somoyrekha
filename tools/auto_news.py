@@ -22,13 +22,17 @@ CATS = ['national', 'politics', 'economy', 'country', 'international', 'sports',
 LISTS = ['https://www.thedailystar.net/news/bangladesh', 'https://www.thedailystar.net/business',
          'https://www.thedailystar.net/sports', 'https://www.thedailystar.net/news/world', 'https://bdnews24.com/']
 MAX_DRAFTS = int(os.environ.get('AUTO_NEWS_MAX', '3'))
+START = time.time()
+BUDGET = 14 * 60   # এর বেশি সময় লাগলে যা হয়েছে তা রেখে থামে
+def late(): return time.time() - START > BUDGET
 
 
 def get(url, binary=False, tries=2):
     for i in range(tries):
+        if late(): return None
         try:
             req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Language': 'en,bn'})
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 b = r.read()
                 return b if binary else b.decode('utf-8', 'replace')
         except Exception as e:
@@ -62,11 +66,12 @@ def models():
 def gemini(parts, tries=2):
     body = {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4}}
     for mdl in models()[:4]:
+        if late(): print('সময় শেষ — Gemini ডাকা থামল'); return None
         url = f'https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent'
         for i in range(tries):
             try:
                 req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': KEY})
-                with urllib.request.urlopen(req, timeout=120) as r:
+                with urllib.request.urlopen(req, timeout=75) as r:
                     j = json.load(r)
                 txt = ''.join(p.get('text', '') for p in j['candidates'][0]['content']['parts'])
                 txt = re.sub(r'^```(?:json)?\s*|\s*```$', '', txt.strip())
@@ -232,9 +237,10 @@ def main():
     st = json.loads(STATE_F.read_text()) if STATE_F.exists() else {'seen': [], 'last_run': ''}
     seen = set(st.get('seen', []))
     cand = [u for u in links() if u not in seen]
-    print('নতুন লিংক:', len(cand))
+    print('নতুন লিংক:', len(cand), flush=True)
     arts = []
-    for u in cand[:25]:
+    for u in cand[:20]:
+        if time.time() - START > 5 * 60: break
         a = article(u)
         if not a or len(a['text']) < 400 or (a['when'] and NOW - a['when'] > dt.timedelta(hours=10)):
             seen.add(u); continue   # কাজের নয় বা পুরোনো
@@ -252,6 +258,7 @@ def main():
             print('Gemini এখন সাড়া দিচ্ছে না — পরে আবার চেষ্টা হবে।'); return
         for a in arts: seen.add(a['url'])   # বাছাই হয়ে গেছে; না-বাছাইগুলো আর দেখা হবে না
         for i in [int(x) for x in pick.get('pick', []) if str(x).isdigit() and int(x) < len(arts)][:MAX_DRAFTS]:
+            if late(): print('সময় শেষ — বাকি খবর পরের বার'); break
             a = arts[i]
             s = write_story(a, existing)
             if not s or s.get('skip') or not s.get('title') or not s.get('body'): continue
