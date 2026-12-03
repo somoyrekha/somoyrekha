@@ -12,6 +12,11 @@ GitHub Actions প্রতি ৫ মিনিটে (এবং drafts/ ফো�
        শিরোনাম: …  সারাংশ: …  বিভাগ: sports  ট্যাগ: ক, খ  স্থান: …
        লেখা: …            → পুরো লেখা বদলাবে
        অন্য যেকোনো কথা    → AI সেই নির্দেশমতো ঠিক করবে (যেমন "দ্বিতীয় অনুচ্ছেদ বাদ দাও", "শিরোনাম ছোট করো")
+  ৬. নিজের খবর: বটকে লিখুন (ছবি থাকলে ছবির ক্যাপশনে)
+       খবর
+       শিরোনাম বা মূল কথা
+       বিস্তারিত যা জানেন…
+     AI গুছিয়ে খবরের ধাঁচে লিখে খসড়া বানাবে (নতুন তথ্য যোগ করবে না) → ✅ চাপলে প্রকাশ।
   ৫. কোম্পানির বিজ্ঞাপন (মোবাইল থেকে): বটকে ছবি/GIF/ভিডিও পাঠান, ক্যাপশনে লিখুন
        বিজ্ঞাপন কোম্পানির নাম https://তাদের-লিংক ৩০ দিন
      মাপ দেখে বট নিজেই জায়গা বাছে (চওড়া ব্যানার → ওপরে/নিচে, বর্গাকার → পাশে, লম্বা → পাশের বড় জায়গা)।
@@ -189,6 +194,45 @@ def add_ad(msg, text):
             f'লিংক: {link or "নেই (ক্যাপশনে https://… দিন)"}\nচলবে: {until} পর্যন্ত ({days} দিন)\n'
             f'সেরা মাপ: ব্যানার ৭২৮×৯০, বড় ব্যানার ৯৭০×২৫০, বর্গ ৩০০×২৫০, লম্বা ৩০০×৬০০। বন্ধ করতে /ads দেখে /adoff নম্বর।')
 
+def own_news(msg, raw):
+    """সম্পাদকের নিজের খবর → খসড়া"""
+    txt = re.sub(r'^\s*/?খবর\s*[:：]?\s*', '', raw).strip()
+    if len(txt) < 20: return None, 'খবরটা আরেকটু লিখুন: প্রথম লাইনে শিরোনাম/মূল কথা, তারপর বিস্তারিত।'
+    lines = [l.strip() for l in txt.splitlines() if l.strip()]
+    meta = {'title': lines[0][:120], 'summary': '', 'category': 'national', 'tags': [], 'author': 'desk'}
+    body = '\n\n'.join(lines[1:]) or lines[0]
+    try:
+        import auto_news as AN
+        if AN.KEY:
+            r = AN.gemini([{'text': AN.SYSTEM + f"""
+
+সম্পাদক নিজে এই খবরটা পাঠিয়েছেন। একে পেশাদার বাংলা সংবাদের ধাঁচে গুছিয়ে লেখো।
+কঠোর নিয়ম: সম্পাদকের দেওয়া তথ্যের বাইরে কোনো তথ্য, সংখ্যা, নাম, উক্তি যোগ করবে না; অনুমান করবে না। বানান ও বাক্য ঠিক করো, অনুচ্ছেদে সাজাও।
+বিভাগ এর একটা: {', '.join(CATS)}
+
+সম্পাদকের লেখা:
+{txt}
+
+JSON দাও: {{"title": "...", "summary": "এক-দুই বাক্য", "category": "...", "tags": ["..."], "location": "জানা থাকলে, না হলে খালি", "body": "মার্কডাউনে পুরো খবর"}}"""}])
+            if r and r.get('title') and r.get('body'):
+                meta.update({'title': r['title'].strip(), 'summary': (r.get('summary') or '').strip(),
+                             'category': r.get('category') if r.get('category') in CATS else 'national',
+                             'tags': [t for t in (r.get('tags') or []) if isinstance(t, str)][:5]})
+                if r.get('location'): meta['location'] = r['location']
+                body = r['body']
+    except Exception as e:
+        print('AI গোছানো হয়নি:', e)
+    meta['created'] = NOW.isoformat(timespec='minutes')
+    name = f'{NOW:%Y%m%d-%H%M%S}-{msg["message_id"]}-own.md'
+    (ROOT / 'drafts').mkdir(exist_ok=True)
+    stem = pathlib.Path(name).stem; warn = ''
+    doc = msg.get('document') or {}
+    photo = (msg.get('photo') or [None])[-1] or (doc if str(doc.get('mime_type', '')).startswith('image/') else None)
+    if photo:
+        warn = set_photo(meta, stem, tg_file(photo['file_id'])) or ''
+    write_md(ROOT / 'drafts' / name, meta, body)
+    return name, warn
+
 def next_id():
     ids = [int(re.sub(r'\D', '', pathlib.Path(f).stem) or 0) for f in glob.glob(str(ROOT / 'content/articles/*.md'))]
     return max(ids + [1000]) + 1
@@ -246,6 +290,19 @@ def main():
         if str(msg.get('chat', {}).get('id')) != CHAT: continue
         text = (msg.get('text') or '').strip()
         cap = (msg.get('caption') or '').strip()
+        if not msg.get('reply_to_message') and re.match(r'^\s*/?খবর', cap or text):
+            try:
+                name, note = own_news(msg, cap or text)
+                if name:
+                    changed = True
+                    api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
+                        text='📝 খসড়া তৈরি হলো, নিচে আসছে। দেখে ✅ চাপুন, বা রিপ্লাই দিয়ে বদলান।' + (f'\n{note}' if note else '')
+                             + ('' if (msg.get('photo') or msg.get('document')) else '\n🖼 ছবি দিতে খসড়ার বার্তায় রিপ্লাই দিয়ে ছবি পাঠান।'))
+                else:
+                    api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'], text=note)
+            except Exception as e:
+                api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'], text=f'⚠️ খসড়া বানানো গেল না: {e}')
+            continue
         if not msg.get('reply_to_message') and (cap or text).lstrip('/').startswith(('বিজ্ঞাপন', 'ad ', 'ad\n')) and (msg.get('photo') or msg.get('video') or msg.get('animation') or msg.get('document')):
             try: note = add_ad(msg, cap or text); changed = changed or note.startswith('📢')
             except Exception as e: note = f'⚠️ বিজ্ঞাপন বসানো গেল না: {e}'
