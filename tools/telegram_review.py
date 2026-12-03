@@ -127,14 +127,17 @@ def ai_edit(meta, body, instruction):
         r = AN.gemini([{'text': AN.SYSTEM + f'''
 
 সম্পাদক নিচের খসড়ায় এই নির্দেশ দিয়েছেন: "{instruction}"
-শুধু নির্দেশমতো বদলাও; বাকি সব (তথ্য, সূত্র) অপরিবর্তিত রাখো, নতুন তথ্য বানাবে না।
+শুধু নির্দেশমতো বদলাও; বাকি সব (তথ্য, সূত্র, প্রতিটি অনুচ্ছেদ) অপরিবর্তিত রাখো, নতুন তথ্য বানাবে না। নির্দেশে ছোট করতে বা বাদ দিতে না বললে কিছু ছোট করবে না। পুরোটা বাংলা অক্ষরে।
 শিরোনাম: {meta.get('title','')}
 সারাংশ: {meta.get('summary','')}
 লেখা:
 {body}
 
 JSON দাও: {{"title": "...", "summary": "...", "body": "মার্কডাউনে পুরো লেখা"}}'''}])
-        return r if r and r.get('body') else None
+        if not (r and r.get('body')): return None
+        if len(r['body']) < len(body) * 0.7 and not re.search(r'ছোট|বাদ|মুছ|কম', instruction):
+            print('AI অকারণে লেখা ছোট করেছে — বাতিল'); return None
+        return r
     except Exception as e:
         print('AI সম্পাদনা হয়নি:', e); return None
 
@@ -207,19 +210,21 @@ def own_news(msg, raw):
             r = AN.gemini([{'text': AN.SYSTEM + f"""
 
 সম্পাদক নিজে এই খবরটা পাঠিয়েছেন। একে পেশাদার বাংলা সংবাদের ধাঁচে গুছিয়ে লেখো।
-কঠোর নিয়ম: সম্পাদকের দেওয়া তথ্যের বাইরে কোনো তথ্য, সংখ্যা, নাম, উক্তি যোগ করবে না; অনুমান করবে না। বানান ও বাক্য ঠিক করো, অনুচ্ছেদে সাজাও।
+কঠোর নিয়ম: সম্পাদকের দেওয়া তথ্যের বাইরে কোনো তথ্য, সংখ্যা, নাম, উক্তি যোগ করবে না; অনুমান করবে না। **ছোট করবে না, কোনো বাক্য বা তথ্য বাদ দেবে না** — শুধু বানান, বাক্য ও বিরামচিহ্ন ঠিক করো, অনুচ্ছেদে সাজাও, দরকার হলে ২-৪টা '## উপশিরোনাম' দাও। লেখার দৈর্ঘ্য মূলের সমান বা বেশি থাকবে। পুরোটা বাংলা অক্ষরে।
 বিভাগ এর একটা: {', '.join(CATS)}
 
 সম্পাদকের লেখা:
 {txt}
 
 JSON দাও: {{"title": "...", "summary": "এক-দুই বাক্য", "category": "...", "tags": ["..."], "location": "জানা থাকলে, না হলে খালি", "body": "মার্কডাউনে পুরো খবর"}}"""}])
-            if r and r.get('title') and r.get('body'):
+            if r and r.get('body') and len(r['body']) < len(body) * 0.85:
+                print('AI লেখা ছোট করেছে — সম্পাদকের লেখাই রাখা হলো'); r['body'] = None
+            if r and r.get('title'):
                 meta.update({'title': r['title'].strip(), 'summary': (r.get('summary') or '').strip(),
                              'category': r.get('category') if r.get('category') in CATS else 'national',
                              'tags': [t for t in (r.get('tags') or []) if isinstance(t, str)][:5]})
                 if r.get('location'): meta['location'] = r['location']
-                body = r['body']
+                if r.get('body'): body = r['body']
     except Exception as e:
         print('AI গোছানো হয়নি:', e)
     meta['created'] = NOW.isoformat(timespec='minutes')
