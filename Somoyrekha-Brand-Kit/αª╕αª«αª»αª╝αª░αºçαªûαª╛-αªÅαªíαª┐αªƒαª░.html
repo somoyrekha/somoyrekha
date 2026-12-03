@@ -185,7 +185,7 @@ function open(id){REEL.running=false;document.querySelector('.wrap').classList.r
  cur.f.forEach(x=>{const v=vals[x.k];
   if(x.t==='cutout')h+=`<label>${x.l}</label><div class="photo"><input type="file" accept="image/png,image/webp,image/*" data-k="${x.k}" aria-label="${x.l} বেছে নিন"><button class="b ghost" id="cutx" type="button" ${vals.cut?'':'hidden'} style="margin-top:6px">কাটা ছবি সরান</button></div>`;
   else if(x.t==='select')h+=`<label for="f-${x.k}">${x.l}</label><select id="f-${x.k}" data-k="${x.k}">${x.o.map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('')}</select>`;
-  else if(x.t==='photo'||x.t==='media')h+=`<label>${x.l}</label><div class="photo"><input type="file" accept="${x.t==='media'?'video/*,image/*':'image/*'}" data-k="${x.k}" aria-label="${x.l} বেছে নিন"><div id="padj" hidden><label for="px">ছবি ডানে-বাঁয়ে</label><input type="range" id="px" min="0" max="100" value="50"><label for="py">ছবি উপরে-নিচে</label><input type="range" id="py" min="0" max="100" value="50"><label for="pz">ছবি বড় করুন</label><input type="range" id="pz" min="100" max="250" value="100"></div></div>`;
+  else if(x.t==='photo'||x.t==='media')h+=`<label>${x.l}</label><div class="photo"><input type="file" accept="${x.t==='media'?'video/*,image/*':'image/*'}" data-k="${x.k}" aria-label="${x.l} বেছে নিন"><div id="padj" hidden><label for="px">ছবি ডানে-বাঁয়ে</label><input type="range" id="px" min="0" max="100" value="50"><label for="py">ছবি উপরে-নিচে</label><input type="range" id="py" min="0" max="100" value="50"><label for="pz">ছবি বড় করুন</label><input type="range" id="pz" min="100" max="250" value="100"><button type="button" id="blurbtn" style="margin-top:10px;width:100%;padding:11px;border:0;border-radius:10px;background:#e63946;color:#fff;font:700 15px UNB;cursor:pointer">👆 মুখ ঝাপসা করুন</button></div></div>`;
   else if(x.t==='area')h+=`<label for="f-${x.k}">${x.l}</label><textarea id="f-${x.k}" data-k="${x.k}">${esc(v)}</textarea>`;
   else if(x.t==='check')h+=`<label style="display:flex;gap:8px;align-items:center;color:#15202e"><input type="checkbox" data-k="${x.k}" ${v?'checked':''}>${x.l}</label>`;
   else h+=`<label for="f-${x.k}">${x.l}</label><input type="text" id="f-${x.k}" data-k="${x.k}" value="${esc(v)}"${x.list?` list="${x.list}"`:''}>`});
@@ -210,7 +210,40 @@ function help(){
 <details class="help"><summary>মোবাইলে বা ভিডিও এডিটরে (CapCut, StreamYard, Prism)</summary><ol><li><b>ছবি নামান</b>: স্বচ্ছ PNG, পুরো পর্দার মাপে। অ্যাপে Overlay হিসেবে বসিয়ে পুরো পর্দা জুড়ে দিন।</li>${cur.vid?'<li><b>MOV (স্বচ্ছ)</b>: কম্পিউটারের জন্য। Premiere, Final Cut, DaVinci, After Effects-এ টেনে বসান; OBS বা vMix-এ Media Source হিসেবে দিন। কয়েক সেকেন্ডে তৈরি হয়।</li><li><b>WebM (স্বচ্ছ)</b>: ছোট ফাইল, CapCut (PC), ওয়েব আর OBS-এ চলে।</li><li><b>MP4 (সবুজ পর্দা)</b>: মোবাইলের CapCut বা যেসব অ্যাপ স্বচ্ছ ভিডিও নেয় না। Chroma Key দিয়ে সবুজ মুছে দিন।</li><li>WebM আর MP4 বানানোর সময় পাতাটা খোলা রাখুন। যত সেকেন্ডের ভিডিও, তত সেকেন্ড লাগে।</li>':''}</ol></details>`;
  return `<details class="help"><summary>ছবি কোথা থেকে নেবেন</summary><ol><li>নিজের তোলা ছবি, বা যে ছবি ব্যবহারের অনুমতি আছে।</li><li>অন্যের ছবি নিলে ক্যাপশনে নাম দিন (ছবি: …)। লেখার নিয়ম ফাইলে বিস্তারিত আছে।</li></ol></details>`}
 function remember(){const o={};cur.f.forEach(x=>{if(!['photo','media','cutout'].includes(x.t)&&x.k!=='date')o[x.k]=vals[x.k]});store.set('sre-'+cur.id,o)}
-function loadPhoto(file,k){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=2400,s=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);vals[k]=c.toDataURL('image/jpeg',.92);$('padj').hidden=false;draw()};im.src=fr.result};fr.readAsDataURL(file)}
+function loadPhoto(file,k){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=2400,s=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);vals[k]=c.toDataURL('image/jpeg',.92);BL.orig[k]=vals[k];BL.boxes[k]=[];if(k==='photo')REEL.blur=null;$('padj').hidden=false;draw()};im.src=fr.result};fr.readAsDataURL(file)}
+// ---------- মুখ ঝাপসা করার যন্ত্র (ছবি ও রিলের ভিডিও) ----------
+const BL={orig:{},boxes:{}};
+function blurOval(g,src,cx,cy,rx,ry){if(rx<2||ry<2)return;const pad=Math.max(rx,ry)*.6,x=Math.max(0,Math.floor(cx-rx-pad)),y=Math.max(0,Math.floor(cy-ry-pad)),w=Math.min(src.width,Math.ceil(cx+rx+pad))-x,h=Math.min(src.height,Math.ceil(cy+ry+pad))-y;if(w<2||h<2)return;
+ const k=Math.max(3,Math.round(rx/6)),s=document.createElement('canvas');s.width=Math.max(1,Math.round(w/k));s.height=Math.max(1,Math.round(h/k));const sg=s.getContext('2d');sg.imageSmoothingEnabled=true;sg.drawImage(src,x,y,w,h,0,0,s.width,s.height);
+ const t=document.createElement('canvas');t.width=w;t.height=h;const tg=t.getContext('2d');tg.imageSmoothingEnabled=true;tg.imageSmoothingQuality='high';try{tg.filter=`blur(${Math.max(3,rx/10)}px)`}catch(e){}tg.drawImage(s,0,0,w,h);try{tg.filter='none'}catch(e){}
+ tg.globalCompositeOperation='destination-in';tg.save();tg.translate(cx-x,cy-y);tg.scale(1,ry/rx);const gr=tg.createRadialGradient(0,0,rx*.72,0,0,rx);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');tg.fillStyle=gr;tg.beginPath();tg.arc(0,0,rx,0,Math.PI*2);tg.fill();tg.restore();
+ g.drawImage(t,x,y)}
+function openBlur(){const fk=(cur.f.find(x=>x.t==='photo'||x.t==='media')||{}).k||'photo';const base=BL.orig[fk]||vals[fk];if(!base){say('আগে ছবি বা ভিডিও দিন।',1);return}
+ BL.orig[fk]=base;const boxes=(BL.boxes[fk]||[]).map(b=>b.slice());let size=.08,drag=null;
+ const ov=document.createElement('div');ov.id='blurov';ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(5,15,30,.96);display:flex;flex-direction:column;align-items:center;padding:12px;gap:10px;font-family:UNB,sans-serif;color:#fff';
+ ov.innerHTML=`<div style="font:700 17px UNB;text-align:center">মুখের ওপর আঙুল দিয়ে চাপুন — সেখানে ঝাপসা হবে। টেনে সরানো যায়।</div>
+ <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%"><canvas id="blc" style="max-width:100%;max-height:100%;touch-action:none;border-radius:8px;cursor:crosshair"></canvas></div>
+ <label style="display:flex;gap:10px;align-items:center;width:min(520px,100%);font-size:15px">মাপ<input id="bls" type="range" min="3" max="25" value="8" style="flex:1"></label>
+ <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+ <button id="blu" style="padding:11px 14px;border:0;border-radius:10px;background:#1b3a63;color:#fff;font:700 15px UNB">শেষটা মুছুন</button>
+ <button id="blx" style="padding:11px 14px;border:0;border-radius:10px;background:#1b3a63;color:#fff;font:700 15px UNB">বাতিল</button>
+ <button id="blok" style="padding:11px 22px;border:0;border-radius:10px;background:#e63946;color:#fff;font:700 16px UNB">ঠিক আছে ✓</button></div>
+ ${REEL.vid?'<div style="font-size:13px;color:#9fb0cc;text-align:center;max-width:520px">ভিডিওতে: বাছাই করা জায়গা পুরো ভিডিও জুড়ে ঝাপসা থাকবে। মানুষ বেশি নড়াচড়া করলে জায়গাটা একটু বড় করে দিন।</div>':''}`;
+ document.body.appendChild(ov);const c=ov.querySelector('#blc'),g=c.getContext('2d'),im=new Image();
+ const paint=()=>{g.drawImage(im,0,0);boxes.forEach(b=>blurOval(g,c,b[0]*c.width,b[1]*c.height,b[2]*c.width,b[3]*c.width));
+  if(!drag)return;const b=boxes[boxes.length-1];if(!b)return;g.save();g.strokeStyle='#38BDF8';g.lineWidth=Math.max(2,c.width/400);g.setLineDash([8,6]);g.beginPath();g.ellipse(b[0]*c.width,b[1]*c.height,b[2]*c.width,b[3]*c.width,0,0,Math.PI*2);g.stroke();g.restore()};
+ im.onload=()=>{c.width=im.width;c.height=im.height;paint()};im.src=base;
+ const pos=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const [x,y]=pos(e);boxes.push([x,y,size/2,size/2*1.25]);drag=1;paint()};
+ c.onpointermove=e=>{if(!drag)return;const [x,y]=pos(e),b=boxes[boxes.length-1];b[0]=x;b[1]=y;paint()};
+ c.onpointerup=()=>{drag=null;paint()};
+ ov.querySelector('#bls').oninput=e=>{size=e.target.value/100;const b=boxes[boxes.length-1];if(b){b[2]=size/2;b[3]=size/2*1.25;paint()}};
+ ov.querySelector('#blu').onclick=()=>{boxes.pop();paint()};
+ ov.querySelector('#blx').onclick=()=>ov.remove();
+ ov.querySelector('#blok').onclick=()=>{drag=null;paint();BL.boxes[fk]=boxes;vals[fk]=c.toDataURL('image/jpeg',.92);
+  if(REEL.vid&&fk==='photo')REEL.blur=boxes.length?boxes.map(b=>[b[0],b[1],b[2],b[3]*c.height/c.width*c.width/c.height]):null;
+  ov.remove();draw();say(boxes.length?`ঝাপসা করা হয়েছে ✓ (${BN(boxes.length)}টি জায়গা)`:'ঝাপসা সরানো হয়েছে')}}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='blurbtn')openBlur()});
 // আঁকা ও লেখা মাপে বসানো
 function fit(){document.querySelectorAll('#art [data-fit]').forEach(el=>{let fs=parseFloat(el.style.fontSize)||parseFloat(getComputedStyle(el).fontSize);const min=+el.dataset.min||20;while(el.scrollHeight>el.clientHeight+1&&fs>min){fs-=2;el.style.fontSize=fs+'px'}})}
 async function draw(extra){
@@ -375,7 +408,7 @@ function reelFrame(g,P,t,D){const {f,G}=P,W=1080,H=1920,anim=f.anim||'type';
   const cy=G.by+G.boxH+200,g2=g.createRadialGradient(W-cx,cy,10,W-cx,cy,800);g2.addColorStop(0,'rgba(230,57,70,.22)');g2.addColorStop(1,'rgba(230,57,70,0)');g.fillStyle=g2;g.fillRect(0,G.by,W,H-G.by)}
  // ভিডিও বা ছবি
  g.save();g.beginPath();g.rect(0,G.my,W,G.mh);g.clip();g.fillStyle='#000';g.fillRect(0,G.my,W,G.mh);
- if(REEL.vid&&REEL.vid.videoWidth){const v=REEL.vid,r=coverRect(v.videoWidth,v.videoHeight,0,G.my,W,G.mh,f);g.drawImage(v,r.x,r.y,r.w,r.h)}
+ if(REEL.vid&&REEL.vid.videoWidth){const v=REEL.vid,r=coverRect(v.videoWidth,v.videoHeight,0,G.my,W,G.mh,f);g.drawImage(v,r.x,r.y,r.w,r.h);if(REEL.blur)REEL.blur.forEach(b=>blurOval(g,g.canvas,r.x+b[0]*r.w,r.y+b[1]*r.h,b[2]*r.w,b[3]*r.w))}
  else if(P.img){const z=1+.1*Math.min(1,main/Math.max(D,1)),r=coverRect(P.img.width,P.img.height,0,G.my,W,G.mh,f,z);g.drawImage(P.img,r.x,r.y,r.w,r.h)}
  g.restore();
  // কাটা ছবি: নিচ থেকে উঠে আসে
@@ -407,7 +440,7 @@ async function loadMedia(file){
  say('ভিডিও খোলা হচ্ছে…');const v=document.createElement('video');v.src=URL.createObjectURL(file);v.playsInline=true;v.preload='auto';v.crossOrigin='anonymous';
  try{await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=rej});v.currentTime=Math.min(.5,v.duration/2);await new Promise(r=>v.onseeked=r);
   const s=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-  REEL.vid=v;vals.photo=c.toDataURL('image/jpeg',.9);$('padj').hidden=false;draw();
+  REEL.vid=v;vals.photo=c.toDataURL('image/jpeg',.9);BL.orig.photo=vals.photo;BL.boxes.photo=[];REEL.blur=null;$('padj').hidden=false;draw();
   say(`ভিডিও নেওয়া হয়েছে ✓ ${BN(Math.round(v.duration))} সেকেন্ড${v.duration>180?' (রিলে প্রথম ৩ মিনিট থাকবে)':''}`)}
  catch(e){say('এই ভিডিওটা খোলা গেল না। MP4 ভিডিও দিন।',1)}}
 function loadCut(file){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);vals.cut=c.toDataURL('image/png');$('cutx').hidden=false;draw()};im.src=fr.result};fr.readAsDataURL(file)}
