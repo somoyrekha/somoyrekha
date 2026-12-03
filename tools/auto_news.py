@@ -62,33 +62,37 @@ def models():
                  if 'generateContent' in m.get('supportedGenerationMethods', [])]
     except Exception as e:
         print('মডেলের তালিকা পাওয়া গেল না:', e)
-    pref = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
+    # সবচেয়ে নতুনটায় ভিড় বেশি থাকে, তাই স্থিরগুলো আগে
+    pref = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']
     flash = [n for n in names if 'flash' in n and not any(x in n for x in ('image', 'tts', 'live', 'audio', 'preview', 'exp'))]
     order = want + [p for p in pref if p in names] + [n for n in flash if n not in pref]
     _MODELS = list(dict.fromkeys(order)) or ['gemini-2.5-flash']
-    print('মডেল:', ', '.join(_MODELS[:4]))
+    print('মডেল:', ', '.join(_MODELS[:6]), flush=True)
     return _MODELS
 
 
+DEAD = {}   # এই রানে ব্যর্থ মডেল → কত বার
 def gemini(parts, tries=2):
     body = {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4}}
-    for mdl in models()[:4]:
+    for mdl in sorted(models()[:6], key=lambda m: DEAD.get(m, 0)):
+        if DEAD.get(mdl, 0) >= 3: continue
         if late(): print('সময় শেষ — Gemini ডাকা থামল'); return None
         url = f'https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent'
         for i in range(tries):
             try:
                 req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': KEY})
-                with urllib.request.urlopen(req, timeout=75) as r:
+                with urllib.request.urlopen(req, timeout=60) as r:
                     j = json.load(r)
                 txt = ''.join(p.get('text', '') for p in j['candidates'][0]['content']['parts'])
                 txt = re.sub(r'^```(?:json)?\s*|\s*```$', '', txt.strip())
                 return json.loads(txt)
             except urllib.error.HTTPError as e:
                 print('Gemini', mdl, e.code, e.read().decode('utf-8', 'replace')[:160].replace('\n', ' '))
-                if e.code in (429, 500, 503): time.sleep(8 * (i + 1)); continue
+                DEAD[mdl] = DEAD.get(mdl, 0) + (3 if e.code == 429 else 1)   # কোটা শেষ হলে এই রানে আর নয়
+                if e.code in (500, 503) and i + 1 < tries: time.sleep(5); continue
                 break
             except Exception as e:
-                print('Gemini', mdl, 'ভুল:', e); time.sleep(4)
+                print('Gemini', mdl, 'ভুল:', e); DEAD[mdl] = DEAD.get(mdl, 0) + 1; break
     return None
 
 
