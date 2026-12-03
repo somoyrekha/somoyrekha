@@ -72,8 +72,25 @@ def models():
 
 
 DEAD = {}   # এই রানে ব্যর্থ মডেল → কত বার
+BAD_SCRIPT = re.compile(r'[\u0900-\u0963\u0966-\u097F\u0A00-\u0DFF]')   # দেবনাগরী, গুরুমুখী, ওড়িয়া, তামিল… (দাঁড়ি ।॥ বাদে)
+
+def bad_output(o):
+    """অন্য লিপি ঢুকেছে বা লেখা মাঝপথে কাটা — তাহলে অন্য মডেলে আবার"""
+    vals = []
+    def walk(x):
+        if isinstance(x, str): vals.append(x)
+        elif isinstance(x, dict): [walk(v) for k, v in x.items() if not str(k).startswith('image_query')]
+        elif isinstance(x, list): [walk(v) for v in x]
+    walk(o)
+    txt = ' '.join(vals)
+    if BAD_SCRIPT.search(txt): return 'অন্য লিপির অক্ষর'
+    body = o.get('body') if isinstance(o, dict) else None
+    if isinstance(body, str) and len(body) > 200 and not re.search(r'[।?!.”"\')\]]\s*$', body.strip()): return 'লেখা মাঝপথে কাটা'
+    return ''
+
+
 def gemini(parts, tries=2):
-    body = {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4}}
+    body = {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4, 'maxOutputTokens': 16384}}
     for mdl in sorted(models()[:6], key=lambda m: DEAD.get(m, 0)):
         if DEAD.get(mdl, 0) >= 3: continue
         if late(): print('সময় শেষ — Gemini ডাকা থামল'); return None
@@ -83,9 +100,16 @@ def gemini(parts, tries=2):
                 req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': KEY})
                 with urllib.request.urlopen(req, timeout=60) as r:
                     j = json.load(r)
-                txt = ''.join(p.get('text', '') for p in j['candidates'][0]['content']['parts'])
+                cand = j['candidates'][0]
+                if cand.get('finishReason') == 'MAX_TOKENS':
+                    print('Gemini', mdl, 'লেখা শেষ হওয়ার আগেই থেমেছে — অন্য মডেলে'); DEAD[mdl] = DEAD.get(mdl, 0) + 1; break
+                txt = ''.join(p.get('text', '') for p in cand['content']['parts'])
                 txt = re.sub(r'^```(?:json)?\s*|\s*```$', '', txt.strip())
-                out = json.loads(txt); print('  ✓', mdl, flush=True); return out
+                out = json.loads(txt)
+                why = bad_output(out)
+                if why:
+                    print('Gemini', mdl, 'বাতিল:', why); DEAD[mdl] = DEAD.get(mdl, 0) + 1; break
+                print('  ✓', mdl, flush=True); return out
             except urllib.error.HTTPError as e:
                 print('Gemini', mdl, e.code, e.read().decode('utf-8', 'replace')[:160].replace('\n', ' '))
                 DEAD[mdl] = DEAD.get(mdl, 0) + (3 if e.code in (400, 403, 404, 429) else 1)   # কোটা শেষ হলে এই রানে আর নয়
@@ -131,7 +155,7 @@ def article(url):
     pub = meta(h, 'article:published_time') or meta(h, 'publish-date') or ''
     paras = [html.unescape(re.sub(r'<[^>]+>', '', p)).strip() for p in re.findall(r'<p[^>]*>(.*?)</p>', h, re.S)]
     paras = [p for p in paras if len(p) > 60 and 'cookie' not in p.lower()]
-    text = '\n'.join(paras)[:7000]
+    text = '\n'.join(paras)[:14000]
     when = None
     try: when = dt.datetime.fromisoformat(pub.replace('Z', '+00:00')) if pub else None
     except ValueError: pass
@@ -253,7 +277,7 @@ JSON দাও:
  "category": "{'|'.join(CATS)} এর একটি",
  "tags": ["৩-৫টি বাংলা ট্যাগ"],
  "location": "ঘটনার স্থান (যেমন ঢাকা) বা খালি",
- "body": "১৮০-৩৫০ শব্দের খবর, মার্কডাউনে; ২-৩টা '## উপশিরোনাম' দিতে পারো; প্রথম অনুচ্ছেদে কে-কী-কোথায়-কখন; সূত্রের কথা প্রয়োজনমতো উল্লেখ করো",
+ "body": "পূর্ণাঙ্গ বিস্তারিত খবর, মার্কডাউনে — সারাংশ নয়। প্রতিবেদনের প্রতিটি তথ্য, সংখ্যা, নাম, প্রতিক্রিয়া, পটভূমি ও প্রেক্ষাপট রাখবে, কিছু বাদ দেবে না। সাধারণত ৪৫০-৯০০ শব্দ; প্রতিবেদন ছোট হলে বানিয়ে লম্বা করবে না। ৩-৫টা '## উপশিরোনাম'; প্রথম অনুচ্ছেদে কে-কী-কোথায়-কখন; প্রতিটি অনুচ্ছেদ ২-৪ বাক্যের; শেষ বাক্য পূর্ণ করবে। পুরোটা শুধু বাংলা অক্ষরে — হিন্দি/দেবনাগরী অক্ষর একটিও নয়",
  "image_query": "উইকিমিডিয়া কমন্সে খোঁজার ইংরেজি শব্দ (৩-৬ শব্দ) — ঘটনাস্থল, ভবন, প্রতিষ্ঠান, বস্তু বা প্রতীক; সম্ভব হলে মানুষের মুখ নয়; বাংলাদেশের খবরে 'Bangladesh' যোগ করো; পরিচিত ব্যক্তির খবরে ব্যক্তির নাম দিতে পারো",
  "image_query_2": "আরেকটা, আরও সাধারণ ইংরেজি খোঁজার শব্দ (যেমন শহর বা প্রতিষ্ঠানের নাম)",
  "image_caption": "ছবির বাংলা ক্যাপশন (প্রতীকী/পুরোনো হলে '(ফাইল ছবি)' বা '(প্রতীকী ছবি)' যোগ করো)",
@@ -302,6 +326,11 @@ def main():
             if late(): print('সময় শেষ — বাকি খবর পরের বার'); break
             a = arts[i]
             s = write_story(a, existing)
+            if s and s.get('body') and len(s['body'].split()) < 300 and len(a['text']) > 3000 and not late():
+                print('লেখা ছোট হয়েছে, আবার বিস্তারিত লেখানো হচ্ছে')
+                a2 = dict(a, text=a['text'] + '\n\n[নির্দেশ: আগের লেখা খুব ছোট ছিল। প্রতিবেদনের সব তথ্য রেখে পূর্ণাঙ্গ বিস্তারিত খবর লেখো।]')
+                s2 = write_story(a2, existing)
+                if s2 and s2.get('body') and len(s2['body']) > len(s['body']): s = s2
             if not s or s.get('skip') or not s.get('title') or not s.get('body'):
                 print('লেখা হলো না:', a['title'][:60], '|', 'AI সাড়া নেই' if not s else ('বাদ: ' + str(s.get('skip'))[:80])); continue
             cat = s.get('category') if s.get('category') in CATS else 'national'
