@@ -9,14 +9,13 @@ GitHub Actions প্রতি ৫ মিনিটে (এবং drafts/ ফো�
   ৩. খসড়ার বার্তায় রিপ্লাই দিয়ে বদলানো যায় (মোবাইল থেকেই):
        ছবি পাঠান          → খবরের ছবি বদলাবে (নারীর মুখ নিজে ঝাপসা হবে; ছবির ক্যাপশন = ছবির বর্ণনা)
        ভিডিও পাঠান        → খবরের ওপরে ভিডিও বসবে (২০ MB পর্যন্ত)
+       পুরোনো লেখা => নতুন লেখা   → শুধু ওই অংশটুকু বদলাবে (একাধিক লাইনে একাধিক)
        শিরোনাম: …  সারাংশ: …  বিভাগ: sports  ট্যাগ: ক, খ  স্থান: …
        লেখা: …            → পুরো লেখা বদলাবে
        অন্য যেকোনো কথা    → AI সেই নির্দেশমতো ঠিক করবে (যেমন "দ্বিতীয় অনুচ্ছেদ বাদ দাও", "শিরোনাম ছোট করো")
-  ৬. নিজের খবর: বটকে লিখুন (ছবি থাকলে ছবির ক্যাপশনে)
-       খবর
-       শিরোনাম বা মূল কথা
-       বিস্তারিত যা জানেন…
-     AI গুছিয়ে খবরের ধাঁচে লিখে খসড়া বানাবে (নতুন তথ্য যোগ করবে না) → ✅ চাপলে প্রকাশ।
+  ৬. নিজের বা প্রতিবেদকের খবর: বটকে খবরটা পাঠান — প্রথম লাইনে শিরোনাম, নিচে বিস্তারিত।
+     ছবি থাকলে ছবির নিচে (ক্যাপশনে) লিখুন। প্রতিবেদক অন্য কোথাও পাঠালে সেটা বটকে ফরোয়ার্ড করুন।
+     বট গুছিয়ে খসড়া বানাবে (কিছু বাদ দেয় না, নতুন কিছু যোগ করে না) → ✅ চাপলে প্রকাশ।
   ৫. কোম্পানির বিজ্ঞাপন (মোবাইল থেকে): বটকে ছবি/GIF/ভিডিও পাঠান, ক্যাপশনে লিখুন
        বিজ্ঞাপন কোম্পানির নাম https://তাদের-লিংক ৩০ দিন
      মাপ দেখে বট নিজেই জায়গা বাছে (চওড়া ব্যানার → ওপরে/নিচে, বর্গাকার → পাশে, লম্বা → পাশের বড় জায়গা)।
@@ -73,7 +72,7 @@ def preview(meta, body, name):
             f"<b>{e(meta.get('title',''))}</b>\n\n{e(meta.get('summary',''))}\n\n{e(txt)}"
             + (f"\n\n<b>সূত্র (শুধু আপনার জন্য; দেশি সূত্র সাইটে দেখাবে না):</b>{src}" if src else '')
             + ('\n🖼 ছবি আছে' if meta.get('image') else '\n🖼 ছবি নেই') + (' · 🎬 ভিডিও আছে' if meta.get('video') else '')
-            + "\n\n<i>বদলাতে এই বার্তায় রিপ্লাই দিন: ছবি/ভিডিও পাঠান, বা লিখুন কী বদলাতে হবে।</i>"
+            + "\n\n<i>বদলাতে এই বার্তায় উত্তর দিন — ছোট জায়গা: পুরোনো লেখা => নতুন লেখা · ছবি পাঠালে ছবি বদলাবে</i>"
             + f"\n<code>{e(name)}</code>")[:4000]
 
 def buttons(name):
@@ -200,10 +199,15 @@ def add_ad(msg, text):
 def own_news(msg, raw):
     """সম্পাদকের নিজের খবর → খসড়া"""
     txt = re.sub(r'^\s*/?খবর\s*[:：]?\s*', '', raw).strip()
-    if len(txt) < 20: return None, 'খবরটা আরেকটু লিখুন: প্রথম লাইনে শিরোনাম/মূল কথা, তারপর বিস্তারিত।'
+    if len(txt) < 20: return None, 'খবরটা আরেকটু লিখুন: প্রথম লাইনে শিরোনাম, তারপর বিস্তারিত।'
     lines = [l.strip() for l in txt.splitlines() if l.strip()]
-    meta = {'title': lines[0][:120], 'summary': '', 'category': 'national', 'tags': [], 'author': 'desk'}
-    body = '\n\n'.join(lines[1:]) or lines[0]
+    first = lines[0]
+    if len(first) > 120 or len(lines) == 1:   # এক টানা লেখা হলে প্রথম বাক্যই শিরোনাম
+        first = re.split(r'(?<=[।?!])\s+', lines[0])[0][:120]
+        body = '\n\n'.join(lines)
+    else:
+        body = '\n\n'.join(lines[1:])
+    meta = {'title': first.rstrip('।'), 'summary': '', 'category': 'national', 'tags': [], 'author': 'desk'}
     try:
         import auto_news as AN
         if AN.KEY:
@@ -238,6 +242,23 @@ JSON দাও: {{"title": "...", "summary": "এক-দুই বাক্য",
     write_md(ROOT / 'drafts' / name, meta, body)
     return name, warn
 
+BN2 = str.maketrans('0123456789', '০১২৩৪৫৬৭৮৯')
+
+def swap(meta, body, text):
+    """'পুরোনো => নতুন' লাইন: শুধু ওই অংশটুকু বদলায়। ফেরত: (body, বদল হলো কয়টা, না-পাওয়া)"""
+    n, miss = 0, []
+    for line in text.splitlines():
+        m = re.split(r'\s*(?:=>|→|=>)\s*', line.strip(), maxsplit=1)
+        if len(m) != 2 or not m[0]: continue
+        old, new = m[0].strip().strip('"“”\''), m[1].strip().strip('"“”\'')
+        hit = False
+        for k in ('title', 'summary', 'image_caption'):
+            if isinstance(meta.get(k), str) and old in meta[k]: meta[k] = meta[k].replace(old, new); hit = True
+        if old in body: body = body.replace(old, new); hit = True
+        if hit: n += 1
+        else: miss.append(old[:40])
+    return body, n, miss
+
 def edit_published(msg, aid, text):
     """প্রকাশিত খবরে রিপ্লাই: ছবি বদল বা শিরোনাম/সারাংশ/ক্যাপশন বদল"""
     global changed
@@ -250,6 +271,11 @@ def edit_published(msg, aid, text):
     try:
         if photo:
             warn = set_photo(meta, f'{aid}', tg_file(photo['file_id']), (msg.get('caption') or '').strip()); done.append('ছবি')
+        elif re.search(r'=>|→', text):
+            body, n, miss = swap(meta, body, text)
+            if n: done.append(str(n).translate(BN2) + 'টি জায়গা')
+            if miss: soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
+                          text='এই লেখা খবরে হুবহু পাওয়া গেল না (বানান/স্পেস মিলিয়ে দিন): ' + ' | '.join(miss))
         else:
             for line in text.splitlines():
                 k, _, v = line.partition(':'); k = k.strip(); v = v.strip()
@@ -260,7 +286,7 @@ def edit_published(msg, aid, text):
         soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'], text=f'⚠️ বদলানো গেল না: {e}'); return
     if not done:
         soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
-             text='প্রকাশিত খবরে বদলাতে: ছবি পাঠান, অথবা লিখুন "শিরোনাম: …", "সারাংশ: …", "ক্যাপশন: …", "লেখা: …"'); return
+             text='প্রকাশিত খবরে বদলাতে: ছবি পাঠান, অথবা লিখুন "পুরোনো লেখা => নতুন লেখা", "শিরোনাম: …", "লেখা: …"'); return
     if 'ছবি' not in done: meta['updated'] = NOW.isoformat(timespec='minutes')
     write_md(p, meta, body); changed = True
     for c in (ROOT / 'media' / 'cards').glob(f'{aid}-*.jpg'): c.unlink()   # শেয়ার-ছবি নতুন করে হবে
@@ -329,13 +355,20 @@ def main():
         if str(msg.get('chat', {}).get('id')) != CHAT: continue
         text = (msg.get('text') or '').strip()
         cap = (msg.get('caption') or '').strip()
-        if not msg.get('reply_to_message') and re.match(r'^\s*/?খবর', cap or text):
+        raw = cap or text
+        fwd = bool(msg.get('forward_origin') or msg.get('forward_from') or msg.get('forward_sender_name') or msg.get('forward_from_chat'))
+        is_news = (not msg.get('reply_to_message') and not raw.startswith(('/', 'বিজ্ঞাপন'))
+                   and (re.match(r'^\s*খবর', raw) or ((fwd or msg.get('photo') or msg.get('video')) and len(raw) >= 30) or len(raw) >= 80))
+        if not msg.get('reply_to_message') and not raw and (msg.get('photo') or msg.get('video')) and not msg.get('media_group_id'):
+            soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
+                 text='ছবিটা দিয়ে খবর বানাতে ছবির নিচে (ক্যাপশনে) খবরটা লিখে আবার পাঠান। কোনো খসড়ার ছবি বদলাতে চাইলে সেই খসড়ার বার্তায় উত্তর দিয়ে ছবি পাঠান।'); continue
+        if is_news:
             try:
                 name, note = own_news(msg, cap or text)
                 if name:
                     changed = True
                     api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
-                        text='📝 খসড়া তৈরি হলো, নিচে আসছে। দেখে ✅ চাপুন, বা রিপ্লাই দিয়ে বদলান।' + (f'\n{note}' if note else '')
+                        text='📝 খসড়া তৈরি হলো, নিচে আসছে। দেখে ✅ চাপুন। কিছু বদলাতে খসড়ার বার্তায় উত্তর দিন।' + (f'\n{note}' if note else '')
                              + ('' if (msg.get('photo') or msg.get('document')) else '\n🖼 ছবি দিতে খসড়ার বার্তায় রিপ্লাই দিয়ে ছবি পাঠান।'))
                 else:
                     api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'], text=note)
@@ -398,6 +431,12 @@ def main():
                         done.append('ভিডিও')
                 except Exception as e:
                     api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'], text=f'⚠️ ফাইলটা নেওয়া গেল না: {e}'); continue
+                if text and not done and re.search(r'=>|→', text):
+                    body, n, miss = swap(meta, body, text)
+                    if n: done.append(str(n).translate(BN2) + 'টি জায়গা')
+                    if miss: soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
+                                  text='এই লেখা খসড়ায় হুবহু পাওয়া গেল না (বানান/স্পেস মিলিয়ে দিন): ' + ' | '.join(miss))
+                    if not n: continue
                 if text and not done:
                     if text.startswith('লেখা:'):
                         body = text[len('লেখা:'):].strip(); done.append('লেখা')
@@ -414,7 +453,7 @@ def main():
                                 body = r['body']; done.append('AI সম্পাদনা')
                             else:
                                 api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
-                                    text='বুঝতে পারিনি। লিখুন যেমন "শিরোনাম: …", "লেখা: …", অথবা ছবি/ভিডিও পাঠান।'); continue
+                                    text='বুঝতে পারিনি। ছোট জায়গা বদলাতে লিখুন "পুরোনো লেখা => নতুন লেখা"; শিরোনাম বদলাতে "শিরোনাম: …"; পুরো লেখা বদলাতে "লেখা: …"।'); continue
                 if done:
                     write_md(p, meta, body); changed = True
                     soft('editMessageReplyMarkup', chat_id=CHAT, message_id=sent[name], reply_markup={'inline_keyboard': []})
