@@ -38,45 +38,45 @@ def get(url, binary=False, tries=2):
 
 
 # ---------- Gemini ----------
-_MODEL = None
-def model():
-    global _MODEL
-    if _MODEL: return _MODEL
-    want = os.environ.get('GEMINI_MODEL', '').strip()
-    if want: _MODEL = want; return _MODEL
+_MODELS = None
+def models():
+    """ব্যবহারযোগ্য Flash মডেলগুলো, পছন্দের ক্রমে (একটা ব্যস্ত থাকলে পরেরটা)"""
+    global _MODELS
+    if _MODELS: return _MODELS
+    want = [m.strip() for m in os.environ.get('GEMINI_MODEL', '').split(',') if m.strip()]
+    names = []
     try:
         req = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', headers={'x-goog-api-key': KEY})
         names = [m['name'].split('/')[-1] for m in json.load(urllib.request.urlopen(req, timeout=30)).get('models', [])
                  if 'generateContent' in m.get('supportedGenerationMethods', [])]
     except Exception as e:
-        print('মডেলের তালিকা পাওয়া গেল না:', e); names = []
-    for pref in ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash']:
-        if pref in names: _MODEL = pref; break
-    else:
-        fl = [n for n in names if 'flash' in n and 'image' not in n and 'tts' not in n and 'live' not in n]
-        _MODEL = fl[0] if fl else 'gemini-2.5-flash'
-    print('মডেল:', _MODEL)
-    return _MODEL
+        print('মডেলের তালিকা পাওয়া গেল না:', e)
+    pref = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
+    flash = [n for n in names if 'flash' in n and not any(x in n for x in ('image', 'tts', 'live', 'audio', 'preview', 'exp'))]
+    order = want + [p for p in pref if p in names] + [n for n in flash if n not in pref]
+    _MODELS = list(dict.fromkeys(order)) or ['gemini-2.5-flash']
+    print('মডেল:', ', '.join(_MODELS[:4]))
+    return _MODELS
 
 
-def gemini(parts, tries=3):
+def gemini(parts, tries=2):
     body = {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4}}
-    url = f'https://generativelanguage.googleapis.com/v1beta/models/{model()}:generateContent'
-    for i in range(tries):
-        try:
-            req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': KEY})
-            with urllib.request.urlopen(req, timeout=120) as r:
-                j = json.load(r)
-            txt = ''.join(p.get('text', '') for p in j['candidates'][0]['content']['parts'])
-            txt = re.sub(r'^```(?:json)?\s*|\s*```$', '', txt.strip())
-            return json.loads(txt)
-        except urllib.error.HTTPError as e:
-            msg = e.read().decode('utf-8', 'replace')[:300]
-            print('Gemini ভুল:', e.code, msg)
-            if e.code in (429, 500, 503): time.sleep(20 * (i + 1)); continue
-            return None
-        except Exception as e:
-            print('Gemini ভুল:', e); time.sleep(5)
+    for mdl in models()[:4]:
+        url = f'https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent'
+        for i in range(tries):
+            try:
+                req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': KEY})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    j = json.load(r)
+                txt = ''.join(p.get('text', '') for p in j['candidates'][0]['content']['parts'])
+                txt = re.sub(r'^```(?:json)?\s*|\s*```$', '', txt.strip())
+                return json.loads(txt)
+            except urllib.error.HTTPError as e:
+                print('Gemini', mdl, e.code, e.read().decode('utf-8', 'replace')[:160].replace('\n', ' '))
+                if e.code in (429, 500, 503): time.sleep(8 * (i + 1)); continue
+                break
+            except Exception as e:
+                print('Gemini', mdl, 'ভুল:', e); time.sleep(4)
     return None
 
 
@@ -139,41 +139,51 @@ def commons(query):
     return res
 
 
-def make_image(cands, story, slug):
+def polish(im, title, strict=True):
+    """ছবি যাচাই, নারীর মুখ ঝাপসা, ১৬:৯ কাটা (১৬০০×৯০০)। strict=False হলে (সম্পাদকের পাঠানো ছবি) বাতিল করে না।"""
     from PIL import Image, ImageFilter
+    im = im.convert('RGB')
+    small = im.copy(); small.thumbnail((900, 900)); buf = io.BytesIO(); small.save(buf, 'JPEG', quality=80)
+    chk = gemini([{'text': (
+        'এই ছবিটা একটা বাংলা খবরের প্রধান ছবি হিসেবে ব্যবহার হবে। খবরের শিরোনাম: "%s"।\n'
+        'JSON দাও: {"suitable": true/false (খবরের সঙ্গে মানানসই, রক্তাক্ত/অশালীন/ভয়ের নয়, লেখা-ভরা পোস্টার নয়), '
+        '"women_faces": [[ymin,xmin,ymax,xmax], ...] (ছবিতে নারী বা মেয়েদের চেনা যায় এমন প্রতিটি মুখের বাক্স, ০-১০০০ মাপে; না থাকলে খালি), '
+        '"focus_y": 0-1000 (ছবির মূল বিষয়ের উল্লম্ব কেন্দ্র)}' % title)},
+        {'inline_data': {'mime_type': 'image/jpeg', 'data': base64.b64encode(buf.getvalue()).decode()}}]) or {}
+    if strict and not chk.get('suitable'): return None
+    W, H = im.size
+    for box in chk.get('women_faces') or []:
+        try:
+            y0, x0, y1, x1 = [float(v) / 1000 for v in box]
+            pw, ph = (x1 - x0) * W, (y1 - y0) * H
+            X0, Y0 = max(0, int(x0 * W - pw * .25)), max(0, int(y0 * H - ph * .25))
+            X1, Y1 = min(W, int(x1 * W + pw * .25)), min(H, int(y1 * H + ph * .25))
+            if X1 - X0 < 4 or Y1 - Y0 < 4: continue
+            im.paste(im.crop((X0, Y0, X1, Y1)).filter(ImageFilter.GaussianBlur(max(8, (X1 - X0) // 4))), (X0, Y0))
+        except Exception: pass
+    tw, th = W, round(W * 9 / 16)
+    if th > H: th, tw = H, round(H * 16 / 9)
+    fy = float(chk.get('focus_y') or 450) / 1000
+    x = (W - tw) // 2; y = min(max(0, int(fy * H - th / 2)), H - th)
+    return im.crop((x, y, x + tw, y + th)).resize((1600, 900), Image.LANCZOS)
+
+
+def save_image(im, slug):
+    name = f'{NOW:%Y%m%d}-{slug}.jpg'
+    (ROOT / 'media' / 'news').mkdir(parents=True, exist_ok=True)
+    im.save(ROOT / 'media' / 'news' / name, 'JPEG', quality=84, optimize=True, progressive=True)
+    return '/media/news/' + name
+
+
+def make_image(cands, story, slug):
+    from PIL import Image
     for c in cands[:4]:
         b = get(c['thumb'], binary=True)
         if not b: continue
-        try: im = Image.open(io.BytesIO(b)).convert('RGB')
+        try: im = Image.open(io.BytesIO(b))
         except Exception: continue
-        small = im.copy(); small.thumbnail((900, 900)); buf = io.BytesIO(); small.save(buf, 'JPEG', quality=80)
-        chk = gemini([{'text': (
-            'এই ছবিটা একটা বাংলা খবরের প্রধান ছবি হিসেবে ব্যবহার হবে। খবরের শিরোনাম: "%s"।\n'
-            'JSON দাও: {"suitable": true/false (খবরের সঙ্গে মানানসই, রক্তাক্ত/অশালীন/ভয়ের নয়, লেখা-ভরা পোস্টার নয়), '
-            '"women_faces": [[ymin,xmin,ymax,xmax], ...] (ছবিতে নারী বা মেয়েদের চেনা যায় এমন প্রতিটি মুখের বাক্স, ০-১০০০ মাপে; না থাকলে খালি), '
-            '"focus_y": 0-1000 (ছবির মূল বিষয়ের উল্লম্ব কেন্দ্র)}' % story['title'])},
-            {'inline_data': {'mime_type': 'image/jpeg', 'data': base64.b64encode(buf.getvalue()).decode()}}])
-        if not chk or not chk.get('suitable'): continue
-        W, H = im.size
-        for box in chk.get('women_faces') or []:
-            try:
-                y0, x0, y1, x1 = [float(v) / 1000 for v in box]
-                pw, ph = (x1 - x0) * W, (y1 - y0) * H
-                X0, Y0 = max(0, int(x0 * W - pw * .25)), max(0, int(y0 * H - ph * .25))
-                X1, Y1 = min(W, int(x1 * W + pw * .25)), min(H, int(y1 * H + ph * .25))
-                if X1 - X0 < 4 or Y1 - Y0 < 4: continue
-                reg = im.crop((X0, Y0, X1, Y1)).filter(ImageFilter.GaussianBlur(max(8, (X1 - X0) // 4)))
-                im.paste(reg, (X0, Y0))
-            except Exception: pass
-        tw, th = W, round(W * 9 / 16)
-        if th > H: th, tw = H, round(H * 16 / 9)
-        fy = float(chk.get('focus_y') or 450) / 1000
-        x = (W - tw) // 2; y = min(max(0, int(fy * H - th / 2)), H - th)
-        im = im.crop((x, y, x + tw, y + th)).resize((1600, 900), Image.LANCZOS)
-        name = f'{NOW:%Y%m%d}-{slug}.jpg'
-        (ROOT / 'media' / 'news').mkdir(parents=True, exist_ok=True)
-        im.save(ROOT / 'media' / 'news' / name, 'JPEG', quality=84, optimize=True, progressive=True)
-        return '/media/news/' + name, c
+        out = polish(im, story['title'])
+        if out is not None: return save_image(out, slug), c
     return None, None
 
 
@@ -225,9 +235,9 @@ def main():
     print('নতুন লিংক:', len(cand))
     arts = []
     for u in cand[:25]:
-        a = article(u); seen.add(u)
-        if not a or len(a['text']) < 400: continue
-        if a['when'] and NOW - a['when'] > dt.timedelta(hours=10): continue   # পুরোনো খবর নয়
+        a = article(u)
+        if not a or len(a['text']) < 400 or (a['when'] and NOW - a['when'] > dt.timedelta(hours=10)):
+            seen.add(u); continue   # কাজের নয় বা পুরোনো
         arts.append(a)
     existing = existing_titles()
     made = 0
@@ -237,7 +247,10 @@ def main():
                f'সর্বোচ্চ {MAX_DRAFTS}টা বাছো। জাতীয়, অর্থনীতি, খেলা, আন্তর্জাতিক মিশিয়ে। মতামত/বিজ্ঞাপন/লাইফস্টাইল টিপস নয়। '
                f'আগে সাইটে থাকা খবর বাদ: {json.dumps(existing[:50], ensure_ascii=False)}\n\n{listing}\n\n'
                'JSON দাও: {"pick": [সূচক নম্বর]}')
-        pick = gemini([{'text': ask}]) or {}
+        pick = gemini([{'text': ask}])
+        if pick is None:
+            print('Gemini এখন সাড়া দিচ্ছে না — পরে আবার চেষ্টা হবে।'); return
+        for a in arts: seen.add(a['url'])   # বাছাই হয়ে গেছে; না-বাছাইগুলো আর দেখা হবে না
         for i in [int(x) for x in pick.get('pick', []) if str(x).isdigit() and int(x) < len(arts)][:MAX_DRAFTS]:
             a = arts[i]
             s = write_story(a, existing)

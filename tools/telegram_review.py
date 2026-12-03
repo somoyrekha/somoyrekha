@@ -6,10 +6,12 @@ GitHub Actions প্রতি ৫ মিনিটে (এবং drafts/ ফো�
        ✅ প্রকাশ   🔴 ব্রেকিং হিসেবে প্রকাশ   ❌ বাতিল
      (ইমেইল সেটিং দেওয়া থাকলে একই খসড়া ইমেইলেও যায়।)
   ২. বোতামে চাপ পড়লে: খসড়া content/articles/-এ যায়, id আর প্রকাশের সময় বসে, শেয়ার-ছবি তৈরি হয়।
-  ৩. খসড়ার বার্তায় রিপ্লাই দিয়ে বদলানো যায়:
-       শিরোনাম: নতুন শিরোনাম
-       সারাংশ: নতুন সারাংশ
-       বিভাগ: sports
+  ৩. খসড়ার বার্তায় রিপ্লাই দিয়ে বদলানো যায় (মোবাইল থেকেই):
+       ছবি পাঠান          → খবরের ছবি বদলাবে (নারীর মুখ নিজে ঝাপসা হবে; ছবির ক্যাপশন = ছবির বর্ণনা)
+       ভিডিও পাঠান        → খবরের ওপরে ভিডিও বসবে (২০ MB পর্যন্ত)
+       শিরোনাম: …  সারাংশ: …  বিভাগ: sports  ট্যাগ: ক, খ  স্থান: …
+       লেখা: …            → পুরো লেখা বদলাবে
+       অন্য যেকোনো কথা    → AI সেই নির্দেশমতো ঠিক করবে (যেমন "দ্বিতীয় অনুচ্ছেদ বাদ দাও", "শিরোনাম ছোট করো")
   ৪. টেলিগ্রামে লিখুন:  /breaking কোনো লেখা   → টিকারে ৩ ঘণ্টার জন্য ব্রেকিং লাইন
                           /clear               → টিকার খালি
 
@@ -20,7 +22,8 @@ GitHub Actions প্রতি ৫ মিনিটে (এবং drafts/ ফো�
 """
 import os, re, json, glob, html, smtplib, ssl, pathlib, datetime as dt, urllib.request, urllib.parse
 from email.message import EmailMessage
-import yaml
+import yaml, io, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TZ = dt.timezone(dt.timedelta(hours=6))
@@ -59,7 +62,10 @@ def preview(meta, body, name):
     src = ''.join(f"\n• {e(s.get('title',''))} {e(s.get('url',''))}" for s in meta.get('sources') or [])
     return (f"📝 <b>নতুন খসড়া</b>{flags}\n<i>{e(CATS.get(meta.get('category'), meta.get('category','')))}</i>\n\n"
             f"<b>{e(meta.get('title',''))}</b>\n\n{e(meta.get('summary',''))}\n\n{e(txt)}"
-            + (f"\n\n<b>সূত্র:</b>{src}" if src else '') + f"\n\n<code>{e(name)}</code>")[:4000]
+            + (f"\n\n<b>সূত্র:</b>{src}" if src else '')
+            + ('\n🖼 ছবি আছে' if meta.get('image') else '\n🖼 ছবি নেই') + (' · 🎬 ভিডিও আছে' if meta.get('video') else '')
+            + "\n\n<i>বদলাতে এই বার্তায় রিপ্লাই দিন: ছবি/ভিডিও পাঠান, বা লিখুন কী বদলাতে হবে।</i>"
+            + f"\n<code>{e(name)}</code>")[:4000]
 
 def buttons(name):
     return {'inline_keyboard': [[{'text': '✅ প্রকাশ', 'callback_data': f'p|{name}'[:64]},
@@ -73,6 +79,51 @@ def send_email(subject, body_html):
     msg.set_content('HTML ইমেইল'); msg.add_alternative(body_html, subtype='html')
     with smtplib.SMTP(h, int(os.environ.get('SMTP_PORT', 587)), timeout=30) as s:
         s.starttls(context=ssl.create_default_context()); s.login(os.environ['SMTP_USER'], os.environ['SMTP_PASS']); s.send_message(msg)
+
+def tg_file(file_id):
+    f = api('getFile', file_id=file_id)
+    with urllib.request.urlopen(f'https://api.telegram.org/file/bot{TOKEN}/{f["file_path"]}', timeout=180) as r:
+        return r.read()
+
+def set_photo(meta, stem, data, caption=''):
+    from PIL import Image
+    im = Image.open(io.BytesIO(data))
+    out = None
+    try:
+        import auto_news as AN
+        if AN.KEY: out = AN.polish(im, meta.get('title', ''), strict=False)
+    except Exception as e:
+        print('ছবি যাচাই হয়নি:', e)
+    if out is None:   # AI না থাকলে শুধু কেটে নেওয়া
+        im = im.convert('RGB'); W, H = im.size; tw, th = W, round(W * 9 / 16)
+        if th > H: th, tw = H, round(H * 16 / 9)
+        x, y = (W - tw) // 2, (H - th) // 2
+        out = im.crop((x, y, x + tw, y + th)).resize((1600, 900), Image.LANCZOS)
+    (ROOT / 'media' / 'news').mkdir(parents=True, exist_ok=True)
+    fn = f'{stem}-{NOW:%H%M%S}.jpg'
+    out.save(ROOT / 'media' / 'news' / fn, 'JPEG', quality=84, optimize=True, progressive=True)
+    meta['image'] = '/media/news/' + fn
+    meta['image_credit'] = 'সময়রেখা'
+    if caption: meta['image_caption'] = caption; meta['image_alt'] = caption
+    elif meta.get('image_caption', '').endswith('(প্রতীকী ছবি)।') or 'কমন্স' in str(meta.get('image_credit', '')): meta['image_caption'] = ''
+
+def ai_edit(meta, body, instruction):
+    try:
+        import auto_news as AN
+        if not AN.KEY: return None
+        r = AN.gemini([{'text': AN.SYSTEM + f'''
+
+সম্পাদক নিচের খসড়ায় এই নির্দেশ দিয়েছেন: "{instruction}"
+শুধু নির্দেশমতো বদলাও; বাকি সব (তথ্য, সূত্র) অপরিবর্তিত রাখো, নতুন তথ্য বানাবে না।
+শিরোনাম: {meta.get('title','')}
+সারাংশ: {meta.get('summary','')}
+লেখা:
+{body}
+
+JSON দাও: {{"title": "...", "summary": "...", "body": "মার্কডাউনে পুরো লেখা"}}'''}])
+        return r if r and r.get('body') else None
+    except Exception as e:
+        print('AI সম্পাদনা হয়নি:', e); return None
 
 def next_id():
     ids = [int(re.sub(r'\D', '', pathlib.Path(f).stem) or 0) for f in glob.glob(str(ROOT / 'content/articles/*.md'))]
@@ -97,6 +148,8 @@ def main():
         print('TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID সেট করা নেই — কিছু করা হলো না।'); return
     st = json.loads(STATE_F.read_text()) if STATE_F.exists() else {'offset': 0, 'sent': {}}
     sent = st.setdefault('sent', {})
+    ids = st.setdefault('ids', {})   # খসড়ার সব পুরোনো বার্তা → খসড়া (পুরোনো বার্তায় রিপ্লাই দিলেও কাজ করবে)
+    for n_, m_ in sent.items(): ids.setdefault(str(m_), n_)
     # ১. চাপ আর রিপ্লাই পড়া
     ups = api('getUpdates', offset=st.get('offset', 0), timeout=POLL, allowed_updates=['callback_query', 'message'])
     if ups: print('আপডেট পাওয়া গেল:', len(ups), [('চাপ' if u.get('callback_query') else 'বার্তা') for u in ups])
@@ -139,26 +192,66 @@ def main():
             api('sendMessage', chat_id=CHAT, text='টিকার খালি করা হলো।'); continue
         rep = msg.get('reply_to_message')
         if rep:
-            name = next((n for n, mid in sent.items() if mid == rep['message_id']), None)
+            name = next((n for n, mid in sent.items() if mid == rep['message_id']), None) or ids.get(str(rep['message_id']))
             p = ROOT / 'drafts' / name if name else None
             if p and p.exists():
-                meta, body = read_md(p); done = []
-                for line in text.splitlines():
-                    k, _, v = line.partition(':'); k = k.strip(); v = v.strip()
-                    key = {'শিরোনাম': 'title', 'সারাংশ': 'summary', 'বিভাগ': 'category', 'ট্যাগ': 'tags', 'স্থান': 'location'}.get(k)
-                    if key and v:
-                        meta[key] = [t.strip() for t in v.split(',')] if key == 'tags' else v; done.append(k)
+                meta, body = read_md(p); done = []; stem = pathlib.Path(name).stem
+                doc = msg.get('document') or {}
+                photo = (msg.get('photo') or [None])[-1] or (doc if str(doc.get('mime_type', '')).startswith('image/') else None)
+                video = msg.get('video') or (doc if str(doc.get('mime_type', '')).startswith('video/') else None)
+                cap = (msg.get('caption') or '').strip()
+                try:
+                    if photo:
+                        set_photo(meta, stem, tg_file(photo['file_id']), cap); done.append('ছবি')
+                    elif video:
+                        if int(video.get('file_size') or 0) > 20 * 1024 * 1024:
+                            api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
+                                text='⚠️ ভিডিওটা ২০ MB-এর বেশি। টেলিগ্রাম বট এর বেশি নিতে পারে না — ছোট করে (কম রেজোলিউশনে) পাঠান।'); continue
+                        ext = '.mov' if 'quicktime' in str(video.get('mime_type', '')) else '.mp4'
+                        (ROOT / 'media' / 'videos').mkdir(parents=True, exist_ok=True)
+                        (ROOT / 'media' / 'videos' / f'{stem}{ext}').write_bytes(tg_file(video['file_id']))
+                        meta['video'] = f'/media/videos/{stem}{ext}'
+                        th = video.get('thumbnail') or video.get('thumb')
+                        if th and not meta.get('image'): set_photo(meta, stem, tg_file(th['file_id']), cap)
+                        elif cap: meta['image_caption'] = cap
+                        done.append('ভিডিও')
+                except Exception as e:
+                    api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'], text=f'⚠️ ফাইলটা নেওয়া গেল না: {e}'); continue
+                if text and not done:
+                    if text.startswith('লেখা:'):
+                        body = text[len('লেখা:'):].strip(); done.append('লেখা')
+                    else:
+                        for line in text.splitlines():
+                            k, _, v = line.partition(':'); k = k.strip(); v = v.strip()
+                            key = {'শিরোনাম': 'title', 'সারাংশ': 'summary', 'বিভাগ': 'category', 'ট্যাগ': 'tags', 'স্থান': 'location', 'ক্যাপশন': 'image_caption'}.get(k)
+                            if key and v:
+                                meta[key] = [t.strip() for t in v.split(',')] if key == 'tags' else v; done.append(k)
+                        if not done:
+                            r = ai_edit(meta, body, text)
+                            if r:
+                                meta['title'] = r.get('title') or meta.get('title'); meta['summary'] = r.get('summary') or meta.get('summary')
+                                body = r['body']; done.append('AI সম্পাদনা')
+                            else:
+                                api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
+                                    text='বুঝতে পারিনি। লিখুন যেমন "শিরোনাম: …", "লেখা: …", অথবা ছবি/ভিডিও পাঠান।'); continue
                 if done:
                     write_md(p, meta, body); changed = True
+                    soft('editMessageReplyMarkup', chat_id=CHAT, message_id=sent[name], reply_markup={'inline_keyboard': []})
+                    note = '✏️ বদলানো হয়েছে: ' + ', '.join(done) + ('\n(ভিডিওতে মুখ নিজে ঝাপসা হয় না — দরকার হলে এডিটরের রিলে ঝাপসা করে পাঠান।)' if 'ভিডিও' in done else '')
+                    soft('sendMessage', chat_id=CHAT, text=note, reply_to_message_id=msg['message_id'])
                     new = api('sendMessage', chat_id=CHAT, text=preview(meta, body, name), parse_mode='HTML', reply_markup=buttons(name))
-                    sent[name] = new['message_id']
+                    sent[name] = new['message_id']; ids[str(new['message_id'])] = name
+            elif rep:
+                soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'], text='এই খসড়াটা আর নেই (প্রকাশ বা বাতিল হয়ে গেছে)।')
+        elif text in ('/help', '/start', 'সাহায্য'):
+            soft('sendMessage', chat_id=CHAT, text=__doc__.split('দরকারি সিক্রেট')[0][:3500])
     # ২. নতুন খসড়া পাঠানো
     for f in sorted(glob.glob(str(ROOT / 'drafts' / '*.md'))):
         name = pathlib.Path(f).name
         if name in sent: continue
         meta, body = read_md(f)
         m = api('sendMessage', chat_id=CHAT, text=preview(meta, body, name), parse_mode='HTML', reply_markup=buttons(name), disable_web_page_preview=True)
-        sent[name] = m['message_id']
+        sent[name] = m['message_id']; ids[str(m['message_id'])] = name
         try:
             send_email(f"রিভিউ: {meta.get('title','')}", f"<h2>{html.escape(meta.get('title',''))}</h2><p><b>{html.escape(meta.get('summary',''))}</b></p>"
                        + ''.join(f'<p>{html.escape(x)}</p>' for x in body.split('\n\n')) + '<p>প্রকাশ বা বাতিল করতে টেলিগ্রামে বোতাম চাপুন।</p>')
@@ -173,6 +266,8 @@ def main():
             if last and dt.datetime.fromisoformat(last) < t <= NOW: changed = True
         except ValueError: pass
     if changed or not last: st['last_build'] = NOW.isoformat(timespec='minutes')
+    live = {pathlib.Path(f).name for f in glob.glob(str(ROOT / 'drafts' / '*.md'))}
+    st['ids'] = {k: v for k, v in ids.items() if v in live}
     STATE_F.parent.mkdir(exist_ok=True)
     STATE_F.write_text(json.dumps(st, ensure_ascii=False, indent=1))
     out = os.environ.get('GITHUB_OUTPUT')

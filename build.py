@@ -273,6 +273,9 @@ def build_article(a, arts, popular):
     if a.get('image') or True:
         cap = ' '.join(x for x in [esc(a.get('image_caption', '')), f'<span class="credit">ছবি: {esc(a["image_credit"])}</span>' if a.get('image_credit') else ''] if x)
         hero = f'<figure class="hero"><img src="{esc(a["img"])}" alt="{esc(a.get("image_alt") or a["title"])}" fetchpriority="high">{f"<figcaption>{cap}</figcaption>" if cap else ""}</figure>'
+        if a.get('video'):   # টেলিগ্রাম থেকে পাঠানো ভিডিও
+            hero = (f'<figure class="hero"><video controls playsinline preload="metadata" poster="{esc(a["img"])}" src="{esc(a["video"])}" '
+                    f'style="width:100%;height:auto;display:block;background:#000;aspect-ratio:16/9"></video>{f"<figcaption>{cap}</figcaption>" if cap else ""}</figure>')
     live = ''
     if a.get('updates'):
         ups = sorted(a['updates'], key=lambda x: to_dt(x['time']), reverse=True)
