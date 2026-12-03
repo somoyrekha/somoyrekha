@@ -4,7 +4,7 @@ from urllib.parse import quote
 
 WA = 'https://wa.me/8801644396203?text=' + quote('সময়রেখা থেকে বিজ্ঞাপন দেখে যোগাযোগ করছি')
 IND, IND2, SKY, YEL, INK = '#4F46E5', '#6366F1', '#38BDF8', '#FACC15', '#1E1B4B'
-PHONE = '০১৬৪৪-৩৯৬২০৩'
+PHONE = '01644-396203'
 
 
 def _bubble(x, y, w, icon, text, d, size=15, anim=True):
@@ -57,7 +57,7 @@ def _logo(x, y, s, light=True):
 
 def _cta(x, y, w, h, text, sub=None):
     t = f'<text x="{x + w/2}" y="{y + h*0.47 if sub else y + h*0.64}" font-size="{h*0.38 if sub else h*0.42}" text-anchor="middle" font-weight="700" fill="{INK}">{text}</text>'
-    if sub: t += f'<text x="{x + w/2}" y="{y + h*0.82}" font-size="{h*0.27}" text-anchor="middle" fill="{INK}" font-weight="700">{sub}</text>'
+    if sub: t += f'<text x="{x + w/2}" y="{y + h*0.82}" font-size="{h*0.26}" text-anchor="middle" fill="{INK}" font-weight="600" font-family="Poppins,system-ui,sans-serif" letter-spacing=".5">{sub}</text>'
     return f'<g class="ahcta"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h/2}" fill="{YEL}"/>{t}</g>'
 
 
@@ -136,5 +136,5 @@ def ah_ad(slot):
     anim = slot in ('billboard', 'half', 'leaderboard')
     inner = svg(slot, anim)
     if slot in ('billboard', 'leaderboard'):   # মোবাইলের জন্য আলাদা মাপ
-        inner = f'<span class="ah-d">{inner}</span><span class="ah-m">{svg(slot + "_m", anim)}</span>'
-    return f'<a class="ah ah-{slot}{" ah-anim" if anim else ""}" href="{WA}" target="_blank" rel="sponsored noopener">{inner}</a>'
+        inner = f'<span class="ahm-d">{inner}</span><span class="ahm-m">{svg(slot + "_m", anim)}</span>'
+    return f'<a class="ahm ahm-{slot}{" ahm-anim" if anim else ""}" href="{WA}" target="_blank" rel="sponsored noopener">{inner}</a>'

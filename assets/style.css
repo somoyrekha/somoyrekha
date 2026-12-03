@@ -300,17 +300,17 @@ select option:checked{background:var(--mist)}
 @media (max-width:1100px){.soon{grid-template-columns:1fr}}
 
 /* ---------- AH Marketing বিজ্ঞাপন (SVG) ---------- */
-.ah{display:block;margin:0 auto;line-height:0;border-radius:8px;overflow:hidden;transition:transform .2s,box-shadow .2s}
-.ah svg{width:100%;height:auto;display:block}
-.ah:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(79,70,229,.25)}
-.ah:focus-visible{outline:3px solid #38BDF8;outline-offset:3px}
-.ah-leaderboard{max-width:728px}.ah-billboard{max-width:970px}.ah-rect{max-width:300px}.ah-half{max-width:300px}
-.ah-m{display:none}
-@media (max-width:760px){.ah-d{display:none}.ah-m{display:block}.ah-leaderboard{max-width:320px}.ah-billboard{max-width:300px}}
-.ah-anim .ahb{opacity:0;animation:ahpop 6s infinite;transform-box:fill-box;transform-origin:left center}
+.ahm{display:block;margin:0 auto;line-height:0;border-radius:8px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.ahm svg{width:100%;height:auto;display:block}
+.ahm:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(79,70,229,.25)}
+.ahm:focus-visible{outline:3px solid #38BDF8;outline-offset:3px}
+.ahm-leaderboard{max-width:728px}.ahm-billboard{max-width:970px}.ahm-rect{max-width:300px}.ahm-half{max-width:300px}
+.ahm-m{display:none}
+@media (max-width:760px){.ahm-d{display:none}.ahm-m{display:block}.ahm-leaderboard{max-width:320px}.ahm-billboard{max-width:300px}}
+.ahm-anim .ahb{opacity:0;animation:ahpop 6s infinite;transform-box:fill-box;transform-origin:left center}
 @keyframes ahpop{0%{opacity:0;transform:translateY(10px) scale(.92)}8%,80%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateY(-6px)}}
-.ah-anim .ahbar{animation:ahgrow 6s infinite;transform-box:fill-box;transform-origin:bottom}
+.ahm-anim .ahbar{animation:ahgrow 6s infinite;transform-box:fill-box;transform-origin:bottom}
 @keyframes ahgrow{0%{transform:scaleY(.15)}15%,85%{transform:scaleY(1)}100%{transform:scaleY(.15)}}
-@media (prefers-reduced-motion:reduce){.ah-anim .ahb{animation:none;opacity:1}.ah-anim .ahbar{animation:none}}
+@media (prefers-reduced-motion:reduce){.ahm-anim .ahb{animation:none;opacity:1}.ahm-anim .ahbar{animation:none}}
 .ad [hidden]{display:none!important}
 .ad video{max-width:100%;height:auto;display:block;margin:0 auto}

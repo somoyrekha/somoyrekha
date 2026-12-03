@@ -160,6 +160,24 @@ def commons(query):
     return res
 
 
+def blur_face(im, X0, Y0, X1, Y1):
+    """মুখের ওপর নরম কিনারার ডিম্বাকার ঝাপসা (চারপাশ কালচে হয় না)"""
+    from PIL import Image, ImageDraw, ImageFilter
+    W, H = im.size; fw, fh = X1 - X0, Y1 - Y0
+    px, py = fw * .18, fh * .18
+    a0, b0, a1, b1 = X0 - px, Y0 - py, X1 + px, Y1 + py          # ঝাপসার জায়গা
+    m = max(fw, fh)                                                # চারপাশে বাড়তি অংশ, যাতে কিনারায় কালো না ঢোকে
+    c0, d0, c1, d1 = int(max(0, a0 - m)), int(max(0, b0 - m)), int(min(W, a1 + m)), int(min(H, b1 + m))
+    if c1 - c0 < 4 or d1 - d0 < 4: return
+    reg = im.crop((c0, d0, c1, d1))
+    bl = reg.filter(ImageFilter.GaussianBlur(max(6, fw / 5)))
+    mask = Image.new('L', reg.size, 0)
+    ImageDraw.Draw(mask).ellipse((a0 - c0, b0 - d0, a1 - c0, b1 - d0), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(max(2, fw / 14)))
+    reg.paste(bl, (0, 0), mask)
+    im.paste(reg, (c0, d0))
+
+
 def polish(im, title, strict=True):
     """ছবি যাচাই, নারীর মুখ ঝাপসা, ১৬:৯ কাটা (১৬০০×৯০০)। strict=False হলে (সম্পাদকের পাঠানো ছবি) বাতিল করে না।"""
     from PIL import Image, ImageFilter
@@ -174,15 +192,17 @@ def polish(im, title, strict=True):
     global CHECKED; CHECKED = chk is not None; chk = chk or {}
     if strict and not chk.get('suitable'): return None
     W, H = im.size
+    boxes = []
     for box in chk.get('women_faces') or []:
         try:
-            y0, x0, y1, x1 = [float(v) / 1000 for v in box]
-            pw, ph = (x1 - x0) * W, (y1 - y0) * H
-            X0, Y0 = max(0, int(x0 * W - pw * .25)), max(0, int(y0 * H - ph * .25))
-            X1, Y1 = min(W, int(x1 * W + pw * .25)), min(H, int(y1 * H + ph * .25))
-            if X1 - X0 < 4 or Y1 - Y0 < 4: continue
-            im.paste(im.crop((X0, Y0, X1, Y1)).filter(ImageFilter.GaussianBlur(max(8, (X1 - X0) // 4))), (X0, Y0))
+            y0, x0, y1, x1 = sorted([float(box[0]), float(box[2])])[0] / 1000, sorted([float(box[1]), float(box[3])])[0] / 1000, \
+                             sorted([float(box[0]), float(box[2])])[1] / 1000, sorted([float(box[1]), float(box[3])])[1] / 1000
+            if x1 - x0 > 0.003 and y1 - y0 > 0.003: boxes.append((x0, y0, x1, y1))
         except Exception: pass
+    if strict and (len(boxes) > 5 or any(x1 - x0 > 0.2 or y1 - y0 > 0.3 for x0, y0, x1, y1 in boxes)):
+        return None   # কাছ থেকে তোলা নারীর ছবি বা অনেক মুখ — ঝাপসা করলে বিশ্রী দেখায়, অন্য ছবি নেব
+    for x0, y0, x1, y1 in boxes:
+        blur_face(im, x0 * W, y0 * H, x1 * W, y1 * H)
     tw, th = W, round(W * 9 / 16)
     if th > H: th, tw = H, round(H * 16 / 9)
     fy = float(chk.get('focus_y') or 450) / 1000
