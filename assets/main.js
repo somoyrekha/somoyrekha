@@ -79,3 +79,16 @@ const fx=$('[data-fx]');if(fx){fetch('https://open.er-api.com/v6/latest/USD').th
  $('table',fx).innerHTML=C.map(([k,n])=>`<tr><th>${n}</th><td>৳ ${BN((b/j.rates[k]).toFixed(2))}</td></tr>`).join('');
  const d=dhaka(new Date(j.time_last_update_unix*1000));$('.fine',fx).textContent=`আন্তর্জাতিক বাজারের রেট (${BN(d.getDate())} ${MON[d.getMonth()]})। ব্যাংক ও খোলা বাজারে দাম আলাদা হতে পারে।`;fx.hidden=false}).catch(()=>{})}
 })();
+
+// বিজ্ঞাপন: কোম্পানির (টাকা দেওয়া) বিজ্ঞাপন থাকলে সেটাই; না থাকলে AH Marketing আর সময়রেখার নিজের পালা করে
+(function () {
+  var today = new Date().toISOString().slice(0, 10);
+  var slots = document.querySelectorAll('[data-rotate]');
+  for (var i = 0; i < slots.length; i++) {
+    var s = slots[i], ah = s.querySelector('.ah'), house = s.querySelector('.ad-house');
+    var paid = [].filter.call(s.querySelectorAll('.ad-paid'), function (a) { var u = a.getAttribute('data-until'); return !u || u >= today; });
+    if (paid.length) { if (ah) ah.hidden = true; paid[Math.floor(Math.random() * paid.length)].hidden = false; continue; }
+    if (i === 0 || Math.random() < 0.6) continue;
+    if (ah && house) { ah.hidden = true; house.hidden = false; }
+  }
+})();

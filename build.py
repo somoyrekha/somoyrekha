@@ -119,6 +119,20 @@ def tabs(latest, popular):
     return f'''<section class="box tabsbox" data-tabs><div class="tabbar" role="tablist">
 <button role="tab" aria-selected="true" data-tab="0">সর্বশেষ</button><button role="tab" aria-selected="false" data-tab="1">জনপ্রিয়</button></div>
 <div class="tabpane" data-pane="0">{rail(latest)}</div><div class="tabpane" data-pane="1" hidden>{rail(popular, "জনপ্রিয়", "/popular/")}</div></section>'''
+ADS = rj('data/ads.json', {'items': []}).get('items', [])   # টেলিগ্রাম/CMS থেকে দেওয়া কোম্পানির বিজ্ঞাপন
+AH_WA = 'https://wa.me/8801644396203?text=' + quote('সময়রেখা থেকে বিজ্ঞাপন দেখে যোগাযোগ করছি')
+def ah_ad(slot):
+    """AH Marketing-এর বিজ্ঞাপন (HTML; বড় জায়গায় অ্যানিমেটেড, ছোট জায়গায় স্থির)"""
+    anim = slot in ('billboard', 'half', 'leaderboard')
+    words = ['ফেসবুক পেজ ম্যানেজমেন্ট', 'বিজ্ঞাপন ও কাস্টমার', 'লোগো ও ব্র্যান্ডিং', 'ওয়েবসাইট ও অটোমেশন']
+    rot = ('<span class="ah-rot" aria-hidden="true">' + ''.join(f'<i>{w}</i>' for w in words) + '</span>'
+           '<span class="sr">' + ', '.join(words) + '</span>') if anim else f'<span class="ah-svc">{" · ".join(words[:3])}</span>'
+    return (f'<a class="ah ah-{slot}{" ah-anim" if anim else ""}" href="{AH_WA}" target="_blank" rel="sponsored noopener">'
+            f'<img class="ah-logo" src="/assets/ads/ah-logo.svg" alt="" width="64" height="64">'
+            f'<span class="ah-txt"><b class="ah-name">AH Marketing</b>'
+            f'<span class="ah-h">আপনার ব্যবসা অনলাইনে বড় করুন</span>{rot}'
+            f'<span class="ah-tag">সৎ ও হালাল ডিজিটাল মার্কেটিং · খিলক্ষেত, ঢাকা</span></span>'
+            f'<span class="ah-cta">হোয়াটসঅ্যাপে কথা বলুন<small>০১৬৪৪-৩৯৬২০৩</small></span></a>')
 def ad(slot):
     sizes = {'leaderboard': ('728x90', 'house-ad-leaderboard-728x90.png', 'house-ad-mobile-banner-320x100.png'),
              'billboard': ('970x250', 'house-ad-billboard-970x250.png', 'house-ad-medium-rectangle-300x250.png'),
@@ -127,7 +141,18 @@ def ad(slot):
     sz, big, small = sizes[slot]; w, h = sz.split('x')
     if not SITE.get('ads', True): return ''
     pic = f'<picture>{f"<source media=(max-width:760px) srcset=/assets/ads/{small}>" if small else ""}<img src="/assets/ads/{big}" width="{w}" height="{h}" alt="সময়রেখা-য় বিজ্ঞাপন দিন" loading="lazy"></picture>'
-    return f'<aside class="ad ad-{slot}" aria-label="বিজ্ঞাপন"><span>বিজ্ঞাপন</span><a href="/advertise/">{pic}</a></aside>'
+    house = f'<a class="ad-house" href="/advertise/" hidden>{pic}</a>'
+    paid = ''
+    for x in ADS:
+        if x.get('slot') not in (slot, 'all') or not x.get('file'): continue
+        if str(x.get('until', '9999')) < NOW.date().isoformat(): continue
+        src = esc(x['file']); href = esc(x.get('link') or '#')
+        media = (f'<video src="{src}" autoplay muted loop playsinline width="{w}" height="{h}"></video>' if src.endswith('.mp4')
+                 else f'<img src="{src}" width="{w}" height="{h}" alt="{esc(x.get("name") or "বিজ্ঞাপন")}" loading="lazy">')
+        paid += f'<a class="ad-paid" href="{href}" target="_blank" rel="sponsored noopener" data-until="{esc(x.get("until",""))}" hidden>{media}</a>'
+    house += paid
+    # একই জায়গায় AH Marketing আর সময়রেখার নিজের বিজ্ঞাপন পালা করে (main.js বাছে; জাভাস্ক্রিপ্ট না থাকলে AH)
+    return f'<aside class="ad ad-{slot}" aria-label="বিজ্ঞাপন" data-rotate><span>বিজ্ঞাপন</span>{ah_ad(slot)}{house}</aside>'
 def newsletter_box():
     act = SITE.get('newsletter_action')
     if not act: return ''   # ইমেইল সেবা যুক্ত না হওয়া পর্যন্ত ফর্ম দেখানো হবে না

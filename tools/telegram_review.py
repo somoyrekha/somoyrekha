@@ -12,6 +12,10 @@ GitHub Actions প্রতি ৫ মিনিটে (এবং drafts/ ফো�
        শিরোনাম: …  সারাংশ: …  বিভাগ: sports  ট্যাগ: ক, খ  স্থান: …
        লেখা: …            → পুরো লেখা বদলাবে
        অন্য যেকোনো কথা    → AI সেই নির্দেশমতো ঠিক করবে (যেমন "দ্বিতীয় অনুচ্ছেদ বাদ দাও", "শিরোনাম ছোট করো")
+  ৫. কোম্পানির বিজ্ঞাপন (মোবাইল থেকে): বটকে ছবি/GIF/ভিডিও পাঠান, ক্যাপশনে লিখুন
+       বিজ্ঞাপন কোম্পানির নাম https://তাদের-লিংক ৩০ দিন
+     মাপ দেখে বট নিজেই জায়গা বাছে (চওড়া ব্যানার → ওপরে/নিচে, বর্গাকার → পাশে, লম্বা → পাশের বড় জায়গা)।
+     /ads → চলমান বিজ্ঞাপনের তালিকা   /adoff ২ → ২ নম্বর বিজ্ঞাপন বন্ধ
   ৪. টেলিগ্রামে লিখুন:  /breaking কোনো লেখা   → টিকারে ৩ ঘণ্টার জন্য ব্রেকিং লাইন
                           /clear               → টিকার খালি
 
@@ -129,6 +133,62 @@ JSON দাও: {{"title": "...", "summary": "...", "body": "মার্কড�
     except Exception as e:
         print('AI সম্পাদনা হয়নি:', e); return None
 
+BN = str.maketrans('০১২৩৪৫৬৭৮৯', '0123456789')
+SLOT_PX = {'leaderboard': (728, 90), 'billboard': (970, 250), 'rect': (300, 250), 'half': (300, 600)}
+SLOT_BN = {'leaderboard': 'চওড়া ব্যানার (খবরের মাঝে/নিচে)', 'billboard': 'বড় ব্যানার (প্রথম পাতা)', 'rect': 'পাশের বর্গ', 'half': 'পাশের লম্বা'}
+
+def ads_load():
+    f = ROOT / 'data' / 'ads.json'
+    return json.loads(f.read_text(encoding='utf-8')) if f.exists() else {'items': []}
+
+def ads_save(d):
+    (ROOT / 'data' / 'ads.json').write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding='utf-8')
+
+def pick_slot(w, h, text):
+    for k in SLOT_PX:
+        if k in text: return k
+    r = w / max(h, 1)
+    return 'leaderboard' if r >= 5 else 'billboard' if r >= 2.2 else 'rect' if r >= 0.75 else 'half'
+
+def add_ad(msg, text):
+    """ক্যাপশনে 'বিজ্ঞাপন' লেখা ছবি/ভিডিও → data/ads.json"""
+    t = text.translate(BN)
+    link = (re.search(r'https?://\S+', t) or [None])[0] or ''
+    if not link:
+        w = re.search(r'(?:wa|হোয়াটসঅ্যাপ|ফোন)\D*(01\d{9})', t)
+        if w: link = 'https://wa.me/880' + w.group(1)[1:]
+    days = int((re.search(r'(\d+)\s*(?:দিন|day)', t) or [0, 30])[1])
+    name = re.sub(r'https?://\S+|\d+\s*(?:দিন|day)s?|বিজ্ঞাপন|/ad\b|leaderboard|billboard|rect|half|হোয়াটসঅ্যাপ|ফোন|\bwa\b|\+?(?:88)?01\d{9}', ' ', t)
+    name = re.sub(r'\s{2,}', ' ', name).strip(' \n:-|,') or 'বিজ্ঞাপন'
+    doc = msg.get('document') or {}
+    anim = msg.get('animation') or msg.get('video') or (doc if str(doc.get('mime_type', '')).startswith('video/') else None)
+    photo = None if anim else ((msg.get('photo') or [None])[-1] or (doc if str(doc.get('mime_type', '')).startswith('image/') else None))
+    if not (anim or photo): return 'ছবি বা ভিডিও পাওয়া যায়নি। বিজ্ঞাপনের ছবিটা পাঠিয়ে ক্যাপশনে "বিজ্ঞাপন …" লিখুন।'
+    (ROOT / 'media' / 'ads').mkdir(parents=True, exist_ok=True)
+    stem = f'{NOW:%Y%m%d-%H%M%S}-{msg["message_id"]}'
+    if anim:
+        if int(anim.get('file_size') or 0) > 20 * 1024 * 1024: return '⚠️ ফাইলটা ২০ MB-এর বেশি। ছোট করে পাঠান।'
+        w, h = anim.get('width') or 300, anim.get('height') or 250
+        slot = pick_slot(w, h, t)
+        fn = f'{stem}.mp4'; (ROOT / 'media' / 'ads' / fn).write_bytes(tg_file(anim['file_id']))
+    else:
+        from PIL import Image, ImageOps
+        im = Image.open(io.BytesIO(tg_file(photo['file_id']))); w, h = im.size
+        if getattr(im, 'is_animated', False):   # GIF ফাইল হিসেবে পাঠালে যেমন আছে তেমন রাখি
+            slot = pick_slot(w, h, t); fn = f'{stem}.gif'
+            (ROOT / 'media' / 'ads' / fn).write_bytes(tg_file(photo['file_id']))
+        else:
+            slot = pick_slot(w, h, t); sw, sh = SLOT_PX[slot]
+            out = ImageOps.fit(im.convert('RGB'), (sw * 2, sh * 2), Image.LANCZOS)
+            fn = f'{stem}.jpg'; out.save(ROOT / 'media' / 'ads' / fn, 'JPEG', quality=88, optimize=True)
+    until = (NOW + dt.timedelta(days=days)).date().isoformat()
+    d = ads_load()
+    d['items'].append({'name': name[:60], 'slot': slot, 'file': f'/media/ads/{fn}', 'link': link, 'until': until, 'added': NOW.date().isoformat()})
+    ads_save(d)
+    return (f'📢 বিজ্ঞাপন বসানো হলো — কয়েক মিনিটে সাইটে দেখাবে।\nনাম: {name[:60]}\nজায়গা: {SLOT_BN[slot]}\n'
+            f'লিংক: {link or "নেই (ক্যাপশনে https://… দিন)"}\nচলবে: {until} পর্যন্ত ({days} দিন)\n'
+            f'সেরা মাপ: ব্যানার ৭২৮×৯০, বড় ব্যানার ৯৭০×২৫০, বর্গ ৩০০×২৫০, লম্বা ৩০০×৬০০। বন্ধ করতে /ads দেখে /adoff নম্বর।')
+
 def next_id():
     ids = [int(re.sub(r'\D', '', pathlib.Path(f).stem) or 0) for f in glob.glob(str(ROOT / 'content/articles/*.md'))]
     return max(ids + [1000]) + 1
@@ -185,6 +245,24 @@ def main():
         msg = up.get('message') or {}
         if str(msg.get('chat', {}).get('id')) != CHAT: continue
         text = (msg.get('text') or '').strip()
+        cap = (msg.get('caption') or '').strip()
+        if not msg.get('reply_to_message') and (cap or text).lstrip('/').startswith(('বিজ্ঞাপন', 'ad ', 'ad\n')) and (msg.get('photo') or msg.get('video') or msg.get('animation') or msg.get('document')):
+            try: note = add_ad(msg, cap or text); changed = changed or note.startswith('📢')
+            except Exception as e: note = f'⚠️ বিজ্ঞাপন বসানো গেল না: {e}'
+            api('sendMessage', chat_id=CHAT, text=note, reply_to_message_id=msg['message_id'], disable_web_page_preview=True); continue
+        if text == '/ads':
+            items = ads_load()['items']
+            api('sendMessage', chat_id=CHAT, disable_web_page_preview=True, text='\n'.join(
+                f"{i+1}. {x['name']} — {SLOT_BN.get(x['slot'], x['slot'])} — {x['until']} পর্যন্ত{' (শেষ)' if x['until'] < NOW.date().isoformat() else ''}"
+                for i, x in enumerate(items)) or 'কোনো কোম্পানির বিজ্ঞাপন নেই। এখন AH Marketing আর সময়রেখার নিজের বিজ্ঞাপন চলছে।'); continue
+        if text.startswith('/adoff'):
+            d = ads_load(); n = re.sub(r'\D', '', text.translate(BN))
+            if n and 0 < int(n) <= len(d['items']):
+                x = d['items'].pop(int(n) - 1); ads_save(d); changed = True
+                api('sendMessage', chat_id=CHAT, text=f"বন্ধ হলো: {x['name']}। কয়েক মিনিটে সাইট থেকে সরে যাবে।")
+            else:
+                api('sendMessage', chat_id=CHAT, text='নম্বর মেলেনি। আগে /ads দিয়ে তালিকা দেখুন, তারপর যেমন: /adoff 1')
+            continue
         if text.startswith('/breaking '):
             br = json.loads((ROOT / 'data/breaking.json').read_text(encoding='utf-8'))
             br.setdefault('items', []).insert(0, {'text': text[10:].strip(), 'until': (NOW + dt.timedelta(hours=3)).isoformat(timespec='minutes')})

@@ -78,6 +78,25 @@ content:
           - { name: text, label: লেখা, type: string }
           - { name: url, label: লিংক (ঐচ্ছিক), type: string }
           - { name: until, label: কখন পর্যন্ত, type: date, options: { time: true } }
+  - name: ads
+    label: কোম্পানির বিজ্ঞাপন
+    type: file
+    path: data/ads.json
+    format: json
+    fields:
+      - name: items
+        label: বিজ্ঞাপন (টেলিগ্রামে ছবি পাঠালেও এখানে যোগ হয়)
+        type: object
+        list: true
+        fields:
+          - { name: name, label: কোম্পানির নাম, type: string }
+          - name: slot
+            label: জায়গা
+            type: select
+            options: { values: [leaderboard, billboard, rect, half, all] }
+          - { name: file, label: ছবি (৭২৮×৯০ / ৯৭০×২৫০ / ৩০০×২৫০ / ৩০০×৬০০), type: image }
+          - { name: link, label: চাপলে কোথায় যাবে, type: string }
+          - { name: until, label: কত তারিখ পর্যন্ত, type: date }
   - name: gold
     label: স্বর্ণের দাম
     type: file
