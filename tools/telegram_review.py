@@ -233,6 +233,35 @@ JSON দাও: {{"title": "...", "summary": "এক-দুই বাক্য",
     write_md(ROOT / 'drafts' / name, meta, body)
     return name, warn
 
+def edit_published(msg, aid, text):
+    """প্রকাশিত খবরে রিপ্লাই: ছবি বদল বা শিরোনাম/সারাংশ/ক্যাপশন বদল"""
+    global changed
+    p = ROOT / 'content' / 'articles' / f'{aid}.md'
+    if not p.exists():
+        soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'], text='খবরটা খুঁজে পাওয়া গেল না।'); return
+    meta, body = read_md(p); done = []; warn = ''
+    doc = msg.get('document') or {}
+    photo = (msg.get('photo') or [None])[-1] or (doc if str(doc.get('mime_type', '')).startswith('image/') else None)
+    try:
+        if photo:
+            warn = set_photo(meta, f'{aid}', tg_file(photo['file_id']), (msg.get('caption') or '').strip()); done.append('ছবি')
+        else:
+            for line in text.splitlines():
+                k, _, v = line.partition(':'); k = k.strip(); v = v.strip()
+                key = {'শিরোনাম': 'title', 'সারাংশ': 'summary', 'ক্যাপশন': 'image_caption', 'স্থান': 'location'}.get(k)
+                if key and v: meta[key] = v; done.append(k)
+            if text.startswith('লেখা:'): body = text[len('লেখা:'):].strip(); done.append('লেখা')
+    except Exception as e:
+        soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'], text=f'⚠️ বদলানো গেল না: {e}'); return
+    if not done:
+        soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
+             text='প্রকাশিত খবরে বদলাতে: ছবি পাঠান, অথবা লিখুন "শিরোনাম: …", "সারাংশ: …", "ক্যাপশন: …", "লেখা: …"'); return
+    if 'ছবি' not in done: meta['updated'] = NOW.isoformat(timespec='minutes')
+    write_md(p, meta, body); changed = True
+    for c in (ROOT / 'media' / 'cards').glob(f'{aid}-*.jpg'): c.unlink()   # শেয়ার-ছবি নতুন করে হবে
+    soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],
+         text='✏️ প্রকাশিত খবরে বদলানো হয়েছে: ' + ', '.join(done) + '। কয়েক মিনিটে সাইটে দেখাবে।' + (f'\n{warn}' if warn else ''))
+
 def next_id():
     ids = [int(re.sub(r'\D', '', pathlib.Path(f).stem) or 0) for f in glob.glob(str(ROOT / 'content/articles/*.md'))]
     return max(ids + [1000]) + 1
@@ -256,6 +285,7 @@ def main():
         print('TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID সেট করা নেই — কিছু করা হলো না।'); return
     st = json.loads(STATE_F.read_text()) if STATE_F.exists() else {'offset': 0, 'sent': {}}
     sent = st.setdefault('sent', {})
+    pub = st.setdefault('pub', {})   # প্রকাশের বার্তা → খবরের নম্বর (প্রকাশের পরেও রিপ্লাই দিয়ে বদলানো যায়)
     ids = st.setdefault('ids', {})   # খসড়ার সব পুরোনো বার্তা → খসড়া (পুরোনো বার্তায় রিপ্লাই দিলেও কাজ করবে)
     for n_, m_ in sent.items(): ids.setdefault(str(m_), n_)
     # ১. চাপ আর রিপ্লাই পড়া
@@ -273,6 +303,7 @@ def main():
                 soft('answerCallbackQuery', callback_query_id=cq['id'], text='আগেই করা হয়েছে')
                 continue
             done_now.add(name)
+            url = None
             if act in ('p', 'b'):
                 url = publish(name, act == 'b')
                 note = f'✅ প্রকাশিত{" (ব্রেকিং)" if act=="b" else ""}\n{url}' if url else '⚠️ খসড়াটি আর নেই (আগেই প্রকাশ/বাতিল হয়েছে)'
@@ -284,7 +315,10 @@ def main():
             sent.pop(name, None)
             soft('answerCallbackQuery', callback_query_id=cq['id'], text=note.split('\n')[0])   # পুরোনো চাপে টেলিগ্রাম ভুল দেয় — তাতে কাজ থামবে না
             soft('editMessageReplyMarkup', chat_id=CHAT, message_id=cq['message']['message_id'], reply_markup={'inline_keyboard': []})
-            api('sendMessage', chat_id=CHAT, text=note, reply_to_message_id=cq['message']['message_id'], disable_web_page_preview=False)
+            nm = api('sendMessage', chat_id=CHAT, text=note + ('\n\n(ছবি বা শিরোনাম বদলাতে এই বার্তায় রিপ্লাই দিন)' if url else ''), reply_to_message_id=cq['message']['message_id'], disable_web_page_preview=False)
+            if act in ('p', 'b') and url:
+                aid = url.rstrip('/').rsplit('/', 1)[-1]
+                pub[str(nm['message_id'])] = aid; pub[str(cq['message']['message_id'])] = aid
             continue
         msg = up.get('message') or {}
         if str(msg.get('chat', {}).get('id')) != CHAT: continue
@@ -330,6 +364,8 @@ def main():
             (ROOT / 'data/breaking.json').write_text(json.dumps(br, ensure_ascii=False, indent=2), encoding='utf-8'); changed = True
             api('sendMessage', chat_id=CHAT, text='টিকার খালি করা হলো (লেখা লাইন আর 🔴 খবর — দুটোই)। কয়েক মিনিটে সাইটে দেখাবে।'); continue
         rep = msg.get('reply_to_message')
+        if rep and pub.get(str(rep['message_id'])):
+            edit_published(msg, pub[str(rep['message_id'])], text); continue
         if rep:
             name = next((n for n, mid in sent.items() if mid == rep['message_id']), None) or ids.get(str(rep['message_id']))
             p = ROOT / 'drafts' / name if name else None
@@ -408,6 +444,7 @@ def main():
     if changed or not last: st['last_build'] = NOW.isoformat(timespec='minutes')
     live = {pathlib.Path(f).name for f in glob.glob(str(ROOT / 'drafts' / '*.md'))}
     st['ids'] = {k: v for k, v in ids.items() if v in live}
+    st['pub'] = dict(list(pub.items())[-300:])
     STATE_F.parent.mkdir(exist_ok=True)
     STATE_F.write_text(json.dumps(st, ensure_ascii=False, indent=1))
     out = os.environ.get('GITHUB_OUTPUT')
