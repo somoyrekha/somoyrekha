@@ -93,3 +93,7 @@ const fx=$('[data-fx]');if(fx){fetch('https://open.er-api.com/v6/latest/USD').th
     if (ah && house) { ah.hidden = true; house.hidden = false; }
   }
 })();
+
+// ইউটিউব: ছবিতে চাপলে সেখানেই ভিডিও চলবে (পাতা ভারী হয় না)
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.ytv button');if(!b)return;var f=b.parentNode,id=f.getAttribute('data-yt');
+ var i=document.createElement('iframe');i.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0';i.allow='autoplay; encrypted-media; picture-in-picture';i.allowFullscreen=true;i.title=f.querySelector('figcaption').textContent;b.replaceWith(i)});
