@@ -85,10 +85,10 @@ def gemini(parts, tries=2):
                     j = json.load(r)
                 txt = ''.join(p.get('text', '') for p in j['candidates'][0]['content']['parts'])
                 txt = re.sub(r'^```(?:json)?\s*|\s*```$', '', txt.strip())
-                return json.loads(txt)
+                out = json.loads(txt); print('  ✓', mdl, flush=True); return out
             except urllib.error.HTTPError as e:
                 print('Gemini', mdl, e.code, e.read().decode('utf-8', 'replace')[:160].replace('\n', ' '))
-                DEAD[mdl] = DEAD.get(mdl, 0) + (3 if e.code == 429 else 1)   # কোটা শেষ হলে এই রানে আর নয়
+                DEAD[mdl] = DEAD.get(mdl, 0) + (3 if e.code in (400, 403, 404, 429) else 1)   # কোটা শেষ হলে এই রানে আর নয়
                 if e.code in (500, 503) and i + 1 < tries: time.sleep(5); continue
                 break
             except Exception as e:
@@ -257,6 +257,7 @@ def main():
     cand = [u for u in links() if u not in seen]
     print('নতুন লিংক:', len(cand), flush=True)
     arts = []
+    print('খবর পড়া হচ্ছে…', flush=True)
     for u in cand[:20]:
         if time.time() - START > 5 * 60: break
         a = article(u)
@@ -275,11 +276,14 @@ def main():
         if pick is None:
             print('Gemini এখন সাড়া দিচ্ছে না — পরে আবার চেষ্টা হবে।'); return
         for a in arts: seen.add(a['url'])   # বাছাই হয়ে গেছে; না-বাছাইগুলো আর দেখা হবে না
+        if isinstance(pick, list): pick = {'pick': pick}
+        print('খবর:', len(arts), '| বাছাই:', pick.get('pick'), flush=True)
         for i in [int(x) for x in pick.get('pick', []) if str(x).isdigit() and int(x) < len(arts)][:MAX_DRAFTS]:
             if late(): print('সময় শেষ — বাকি খবর পরের বার'); break
             a = arts[i]
             s = write_story(a, existing)
-            if not s or s.get('skip') or not s.get('title') or not s.get('body'): continue
+            if not s or s.get('skip') or not s.get('title') or not s.get('body'):
+                print('লেখা হলো না:', a['title'][:60], '|', 'AI সাড়া নেই' if not s else ('বাদ: ' + str(s.get('skip'))[:80])); continue
             cat = s.get('category') if s.get('category') in CATS else 'national'
             slug = f'{cat}-{made+1}-{NOW:%H%M}'
             img, c = None, None

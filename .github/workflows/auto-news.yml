@@ -28,4 +28,4 @@ jobs:
           git config user.name "somoyrekha-bot"
           git config user.email "bot@users.noreply.github.com"
           git add drafts media/news state/auto_news.json
-          git diff --cached --quiet || (git commit -q -m "স্বয়ংক্রিয় খসড়া $(TZ=Asia/Dhaka date +%H:%M)" && (git push -q || (git pull -q --rebase && git push -q)))
+          git diff --cached --quiet || (git commit -q -m "স্বয়ংক্রিয় খসড়া $(TZ=Asia/Dhaka date +%H:%M)" && (git push -q || (git pull -q --rebase -X theirs && git push -q) || (sleep 5 && git pull -q --rebase -X theirs && git push -q)))
