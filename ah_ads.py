@@ -26,7 +26,7 @@ def _phone(x, y, s, anim=True):
         st = f'transform-origin:{bx}px {150*s+full}px' + (f';animation-delay:{0.2 + i*0.15:.2f}s' if anim else '')
         bars += f'<rect{" class=\"ahbar\"" if anim else ""} x="{bx}" y="{150*s + full - hh}" width="{18*s}" height="{hh}" rx="{3*s}" fill="{c}" style="{st}"/>'
     return (f'<g transform="translate({x} {y})">'
-            f'<rect width="{W}" height="{H}" rx="{22*s}" fill="{INK}"/>'
+            f'<rect width="{W}" height="{H}" rx="{22*s}" fill="#312E81" stroke="{SKY}" stroke-opacity=".7" stroke-width="{2*s}"/>'
             f'<rect x="{7*s}" y="{7*s}" width="{W-14*s}" height="{H-14*s}" rx="{16*s}" fill="#fff"/>'
             f'<rect x="{W/2-20*s}" y="{12*s}" width="{40*s}" height="{6*s}" rx="{3*s}" fill="{INK}"/>'
             f'<circle cx="{26*s}" cy="{42*s}" r="{10*s}" fill="{IND}"/>'
@@ -56,15 +56,19 @@ def _logo(x, y, s, light=True):
 
 
 def _cta(x, y, w, h, text, sub=None):
-    t = f'<text x="{x + w/2}" y="{y + h*0.47 if sub else y + h*0.64}" font-size="{h*0.38 if sub else h*0.42}" text-anchor="middle" font-weight="700" fill="{IND}">{text}</text>'
-    if sub: t += f'<text x="{x + w/2}" y="{y + h*0.82}" font-size="{h*0.27}" text-anchor="middle" fill="{IND}">{sub}</text>'
-    return f'<g class="ahcta"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h/2}" fill="#fff"/>{t}</g>'
+    t = f'<text x="{x + w/2}" y="{y + h*0.47 if sub else y + h*0.64}" font-size="{h*0.38 if sub else h*0.42}" text-anchor="middle" font-weight="700" fill="{INK}">{text}</text>'
+    if sub: t += f'<text x="{x + w/2}" y="{y + h*0.82}" font-size="{h*0.27}" text-anchor="middle" fill="{INK}" font-weight="700">{sub}</text>'
+    return f'<g class="ahcta"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h/2}" fill="{YEL}"/>{t}</g>'
 
 
 def _bg(W, H, uid, cx, cy, r):
-    return (f'<rect width="{W}" height="{H}" fill="{IND}"/>'
-            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{IND2}"/>'
-            f'<circle cx="{cx + r*0.55}" cy="{cy - r*0.6}" r="{r*0.45}" fill="{SKY}" opacity=".35"/>')
+    """গাঢ় পট + বেগুনি/আকাশি আলোর আভা (সাদা খবরের পাতায় চোখে পড়ে)"""
+    return (f'<defs><linearGradient id="ahg{uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E1B4B"/><stop offset="1" stop-color="#0F172A"/></linearGradient>'
+            f'<radialGradient id="ahr{uid}"><stop offset="0" stop-color="{IND}" stop-opacity=".85"/><stop offset="1" stop-color="{IND}" stop-opacity="0"/></radialGradient>'
+            f'<radialGradient id="ahs{uid}"><stop offset="0" stop-color="{SKY}" stop-opacity=".45"/><stop offset="1" stop-color="{SKY}" stop-opacity="0"/></radialGradient></defs>'
+            f'<rect width="{W}" height="{H}" fill="url(#ahg{uid})"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{r*1.15}" fill="url(#ahr{uid})"/>'
+            f'<circle cx="{cx + r*0.55}" cy="{cy - r*0.65}" r="{r*0.6}" fill="url(#ahs{uid})"/>')
 
 
 import itertools
@@ -76,7 +80,7 @@ def svg(kind, anim):
         W, H = 970, 250
         body = (_bg(W, H, uid, 800, 210, 230) + _logo(40, 22, 32)
                 + f'<text x="40" y="100" font-size="40" font-weight="700" fill="#fff">পেজে শুধু লাইক নয়, <tspan fill="{YEL}">আসুক আসল কাস্টমার</tspan></text>'
-                + f'<text x="40" y="136" font-size="17" fill="#E0E7FF">ফেসবুক পেজ · বিজ্ঞাপন · ব্র্যান্ডিং · ওয়েবসাইট — সৎ ও হালাল মার্কেটিং</text>'
+                + f'<text x="40" y="136" font-size="17" fill="#CBD5E1">ফেসবুক পেজ · বিজ্ঞাপন · ব্র্যান্ডিং · ওয়েবসাইট — সৎ ও হালাল মার্কেটিং</text>'
                 + _phone(735, 26, 1.0, anim)
                 + _bubble(560, 150, 190, ('#22C55E', '✓'), 'নতুন অর্ডার এসেছে', 0.6, 15, anim)
                 + _bubble(600, 196, 170, (SKY, '✉'), 'নতুন মেসেজ ৩টি', 1.3, 15, anim)
@@ -93,7 +97,7 @@ def svg(kind, anim):
         W, H = 728, 90
         body = (_bg(W, H, uid, 640, 110, 120) + f'<image href="/assets/ads/ah-logo.svg" x="16" y="17" width="56" height="56"/>'
                 + f'<text x="86" y="44" font-size="25" font-weight="700" fill="#fff">পেজে আসুক <tspan fill="{YEL}">আসল কাস্টমার</tspan></text>'
-                + f'<text x="86" y="70" font-size="14" fill="#E0E7FF">AH Marketing · ফেসবুক পেজ, বিজ্ঞাপন, ব্র্যান্ডিং</text>'
+                + f'<text x="86" y="70" font-size="14" fill="#CBD5E1">AH Marketing · ফেসবুক পেজ, বিজ্ঞাপন, ব্র্যান্ডিং</text>'
                 + _bubble(388, 25, 170, ('#22C55E', '✓'), 'নতুন অর্ডার এসেছে', 0.6, 14, anim)
                 + _cta(574, 20, 138, 50, 'কল করুন', PHONE))
     elif kind == 'leaderboard_m':  # মোবাইলে ৩২০×১০০
@@ -101,14 +105,14 @@ def svg(kind, anim):
         body = (_bg(W, H, uid, 290, 110, 90) + f'<image href="/assets/ads/ah-logo.svg" x="12" y="14" width="40" height="40"/>'
                 + f'<text x="62" y="34" font-size="17" font-weight="700" fill="#fff">পেজে আসুক</text>'
                 + f'<text x="62" y="56" font-size="17" font-weight="700" fill="{YEL}">আসল কাস্টমার</text>'
-                + f'<text x="12" y="84" font-size="11.5" fill="#E0E7FF">AH Marketing · সৎ ও হালাল</text>'
+                + f'<text x="12" y="84" font-size="11.5" fill="#CBD5E1">AH Marketing · সৎ ও হালাল</text>'
                 + _cta(196, 30, 112, 40, 'কল করুন', PHONE))
     elif kind == 'rect':         # ৩০০×২৫০ (স্থির)
         W, H = 300, 250
         body = (_bg(W, H, uid, 260, 240, 150) + _logo(18, 16, 26)
                 + f'<text x="18" y="82" font-size="24" font-weight="700" fill="#fff">পেজে শুধু লাইক নয়,</text>'
                 + f'<text x="18" y="114" font-size="24" font-weight="700" fill="{YEL}">আসুক আসল কাস্টমার</text>'
-                + f'<text x="18" y="142" font-size="12.5" fill="#E0E7FF">ফেসবুক পেজ · বিজ্ঞাপন · ব্র্যান্ডিং</text>'
+                + f'<text x="18" y="142" font-size="12.5" fill="#CBD5E1">ফেসবুক পেজ · বিজ্ঞাপন · ব্র্যান্ডিং</text>'
                 + _phone(198, 150, 0.52, False)
                 + _cta(18, 186, 160, 44, 'কল করুন', PHONE))
     else:                        # half ৩০০×৬০০
@@ -118,7 +122,7 @@ def svg(kind, anim):
                 + f'<text x="24" y="164" font-size="33" font-weight="700" fill="#fff">লাইক নয়,</text>'
                 + f'<text x="24" y="206" font-size="33" font-weight="700" fill="{YEL}">আসুক আসল</text>'
                 + f'<text x="24" y="248" font-size="33" font-weight="700" fill="{YEL}">কাস্টমার</text>'
-                + f'<text x="24" y="282" font-size="14" fill="#E0E7FF">ফেসবুক পেজ · বিজ্ঞাপন · ব্র্যান্ডিং · ওয়েবসাইট</text>'
+                + f'<text x="24" y="282" font-size="14" fill="#CBD5E1">ফেসবুক পেজ · বিজ্ঞাপন · ব্র্যান্ডিং · ওয়েবসাইট</text>'
                 + _phone(90, 300, 0.7, anim)
                 + _bubble(18, 330, 170, ('#22C55E', '✓'), 'নতুন অর্ডার এসেছে', 0.6, 14, anim)
                 + _bubble(120, 400, 160, (SKY, '✉'), 'নতুন মেসেজ ৩টি', 1.3, 14, anim)
