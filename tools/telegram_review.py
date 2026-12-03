@@ -28,7 +28,7 @@ GitHub Actions প্রতি ৫ মিনিটে (এবং drafts/ ফো�
   TELEGRAM_CHAT_ID     আপনার চ্যাট আইডি (শুধু এই চ্যাট থেকে আসা চাপ মানা হবে)
 ঐচ্ছিক (ইমেইলে রিভিউ কপি): SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS REVIEW_EMAIL
 """
-import os, re, json, glob, html, smtplib, ssl, pathlib, datetime as dt, urllib.request, urllib.parse
+import os, re, json, glob, html, time, smtplib, ssl, pathlib, datetime as dt, urllib.request, urllib.parse
 from email.message import EmailMessage
 import yaml, io, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -297,6 +297,58 @@ def next_id():
     ids = [int(re.sub(r'\D', '', pathlib.Path(f).stem) or 0) for f in glob.glob(str(ROOT / 'content/articles/*.md'))]
     return max(ids + [1000]) + 1
 
+CHANNEL = os.environ.get('TELEGRAM_CHANNEL', '').strip() or '@somoyrekha_official'
+YT_CHANNEL = 'UCyTBZSRxC2d4bfYn6yJNVPw'
+
+def api_photo(chat, path, caption):
+    """ছবি ফাইলসহ বার্তা (সাইট তখনো আপডেট না হলেও ছবি যায়)"""
+    import uuid
+    b = '----sr' + uuid.uuid4().hex
+    parts = []
+    for k, v in (('chat_id', chat), ('caption', caption), ('parse_mode', 'HTML')):
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    parts.append(f'--{b}\r\nContent-Disposition: form-data; name="photo"; filename="p.jpg"\r\nContent-Type: image/jpeg\r\n\r\n'.encode()
+                 + pathlib.Path(path).read_bytes() + f'\r\n--{b}--\r\n'.encode())
+    req = urllib.request.Request(f'https://api.telegram.org/bot{TOKEN}/sendPhoto', data=b''.join(parts),
+                                 headers={'Content-Type': f'multipart/form-data; boundary={b}'})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        j = json.load(r)
+    if not j.get('ok'): raise RuntimeError(j)
+
+def channel_post(aid):
+    """প্রকাশিত খবর চ্যানেলে: ছবি + শিরোনাম + সারাংশ + লিংক"""
+    p = ROOT / 'content' / 'articles' / f'{aid}.md'
+    if not p.exists(): return
+    meta, _ = read_md(p)
+    url = f"{SITE['url'].rstrip('/')}/{meta.get('category', 'national')}/{aid}/"
+    e = html.escape
+    cap = (('🔴 <b>ব্রেকিং</b>\n' if meta.get('breaking') else '') + f"<b>{e(meta.get('title', ''))}</b>"
+           + (f"\n\n{e(meta.get('summary', ''))}" if meta.get('summary') else '') + f"\n\nবিস্তারিত: {url}")[:1000]
+    img = ROOT / str(meta.get('image', '')).lstrip('/') if meta.get('image') else None
+    if img and img.exists() and img.stat().st_size < 9_000_000:
+        api_photo(CHANNEL, img, cap)
+    else:
+        api('sendMessage', chat_id=CHANNEL, text=cap, parse_mode='HTML')
+    try:   # সার্চ ইঞ্জিনকে (Bing ইত্যাদি) সাথে সাথে জানানো
+        urllib.request.urlopen('https://api.indexnow.org/indexnow?key=f224013932e175c49be9b0466528f99d&url=' + urllib.parse.quote(url, safe=''), timeout=20)
+    except Exception as ex: print('IndexNow:', ex)
+
+def youtube_new(st):
+    """ইউটিউব চ্যানেলের নতুন ভিডিও (১৫ মিনিটে একবার দেখে)"""
+    if time.time() - st.get('yt_last', 0) < 900: return []
+    st['yt_last'] = time.time()
+    try:
+        x = urllib.request.urlopen(f'https://www.youtube.com/feeds/videos.xml?channel_id={YT_CHANNEL}', timeout=20).read().decode('utf-8', 'replace')
+    except Exception as ex:
+        print('ইউটিউব দেখা গেল না:', ex); return []
+    vids = re.findall(r'<yt:videoId>([\w-]+)</yt:videoId>.*?<title>(.*?)</title>', x, re.S)
+    seen = st.setdefault('yt_seen', None)
+    if seen is None:                       # প্রথমবার: পুরোনোগুলো আর পাঠাব না
+        st['yt_seen'] = [v for v, _ in vids]; return []
+    new = [(v, html.unescape(t)) for v, t in vids if v not in seen]
+    st['yt_seen'] = (seen + [v for v, _ in new])[-200:]
+    return new[::-1]
+
 def publish(name, breaking=False):
     global changed
     src = ROOT / 'drafts' / name
@@ -350,6 +402,7 @@ def main():
             if act in ('p', 'b') and url:
                 aid = url.rstrip('/').rsplit('/', 1)[-1]
                 pub[str(nm['message_id'])] = aid; pub[str(cq['message']['message_id'])] = aid
+                st.setdefault('chq', []).append({'aid': aid, 'at': time.time() + 240})   # সাইট আপডেট হলে চ্যানেলে
             continue
         msg = up.get('message') or {}
         if str(msg.get('chat', {}).get('id')) != CHAT: continue
@@ -465,6 +518,20 @@ def main():
                 soft('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'], text='এই খসড়াটা আর নেই (প্রকাশ বা বাতিল হয়ে গেছে)।')
         elif text in ('/help', '/start', 'সাহায্য'):
             soft('sendMessage', chat_id=CHAT, text=__doc__.split('দরকারি সিক্রেট')[0][:3500])
+    # চ্যানেলে পাঠানো (প্রকাশের ৪ মিনিট পর) আর নতুন ইউটিউব ভিডিও
+    keep = []
+    for q in st.get('chq', []):
+        if q['at'] > time.time(): keep.append(q); continue
+        try: channel_post(q['aid']); print('চ্যানেলে গেল:', q['aid'])
+        except Exception as ex:
+            print('চ্যানেলে যায়নি:', q['aid'], ex)
+            if q.get('tries', 0) < 3: keep.append(dict(q, tries=q.get('tries', 0) + 1, at=time.time() + 300))
+    st['chq'] = keep
+    for vid, title in youtube_new(st):
+        try:
+            api('sendMessage', chat_id=CHANNEL, text=f"🎬 <b>{html.escape(title)}</b>\n\nভিডিও দেখুন: https://youtu.be/{vid}", parse_mode='HTML')
+            changed = True   # সাইটের ভিডিও অংশও নতুন করে হবে
+        except Exception as ex: print('ভিডিও চ্যানেলে যায়নি:', ex)
     # ২. নতুন খসড়া পাঠানো
     for f in sorted(glob.glob(str(ROOT / 'drafts' / '*.md'))):
         name = pathlib.Path(f).name
