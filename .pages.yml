@@ -35,7 +35,6 @@ content:
       - { name: image_credit, label: ছবির সূত্র, type: string }
       - { name: lead, label: প্রথম পাতার প্রধান খবর, type: boolean }
       - { name: breaking, label: ব্রেকিং, type: boolean }
-      - { name: ai_assisted, label: AI-এর সহায়তা নেওয়া হয়েছে, type: boolean, default: true }
       - name: sources
         label: তথ্যসূত্র
         type: object
