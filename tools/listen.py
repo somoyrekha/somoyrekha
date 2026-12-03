@@ -13,6 +13,7 @@ def sh(*a):
 
 AUTO_EVERY = 2 * 3600            # স্বয়ংক্রিয় খসড়া: প্রতি ২ ঘণ্টা
 AUTO_HOURS = range(7, 24)        # সকাল ৭টা থেকে রাত ১১টা (ঢাকা)
+RETRY = 20 * 60                  # ব্যর্থ হলে আবার চেষ্টা
 
 
 def auto_due(last):
@@ -22,6 +23,12 @@ def auto_due(last):
         st = json.loads(pathlib.Path('state/auto_news.json').read_text())
         lr = dt.datetime.fromisoformat(st.get('last_run', ''))
         if (now - lr).total_seconds() < AUTO_EVERY - 600: return False
+    except Exception:
+        pass
+    try:   # শেষ চেষ্টায় খবর/ছবি না পেলে ২০ মিনিট পর আবার, যতক্ষণ না পাওয়া যায়
+        lt = dt.datetime.fromisoformat(st.get('last_try', ''))
+        if (now - lt).total_seconds() < RETRY: return False
+        return time.time() - last > RETRY
     except Exception:
         pass
     return time.time() - last > AUTO_EVERY - 600

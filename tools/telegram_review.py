@@ -62,7 +62,7 @@ def preview(meta, body, name):
     src = ''.join(f"\n• {e(s.get('title',''))} {e(s.get('url',''))}" for s in meta.get('sources') or [])
     return (f"📝 <b>নতুন খসড়া</b>{flags}\n<i>{e(CATS.get(meta.get('category'), meta.get('category','')))}</i>\n\n"
             f"<b>{e(meta.get('title',''))}</b>\n\n{e(meta.get('summary',''))}\n\n{e(txt)}"
-            + (f"\n\n<b>সূত্র:</b>{src}" if src else '')
+            + (f"\n\n<b>সূত্র (শুধু আপনার জন্য; দেশি সূত্র সাইটে দেখাবে না):</b>{src}" if src else '')
             + ('\n🖼 ছবি আছে' if meta.get('image') else '\n🖼 ছবি নেই') + (' · 🎬 ভিডিও আছে' if meta.get('video') else '')
             + "\n\n<i>বদলাতে এই বার্তায় রিপ্লাই দিন: ছবি/ভিডিও পাঠান, বা লিখুন কী বদলাতে হবে।</i>"
             + f"\n<code>{e(name)}</code>")[:4000]
@@ -86,12 +86,15 @@ def tg_file(file_id):
         return r.read()
 
 def set_photo(meta, stem, data, caption=''):
+    """ফেরত দেয় সতর্কবার্তা (না থাকলে খালি)"""
     from PIL import Image
     im = Image.open(io.BytesIO(data))
-    out = None
+    out = None; warn = '⚠️ AI এখন ব্যস্ত — ছবিতে নারীর মুখ ঝাপসা করা যায়নি। দরকার হলে এডিটরে ঝাপসা করে আবার পাঠান।'
     try:
         import auto_news as AN
-        if AN.KEY: out = AN.polish(im, meta.get('title', ''), strict=False)
+        if AN.KEY:
+            out = AN.polish(im, meta.get('title', ''), strict=False)
+            if AN.CHECKED: warn = ''
     except Exception as e:
         print('ছবি যাচাই হয়নি:', e)
     if out is None:   # AI না থাকলে শুধু কেটে নেওয়া
@@ -106,6 +109,7 @@ def set_photo(meta, stem, data, caption=''):
     meta['image_credit'] = 'সময়রেখা'
     if caption: meta['image_caption'] = caption; meta['image_alt'] = caption
     elif meta.get('image_caption', '').endswith('(প্রতীকী ছবি)।') or 'কমন্স' in str(meta.get('image_credit', '')): meta['image_caption'] = ''
+    return warn
 
 def ai_edit(meta, body, instruction):
     try:
@@ -202,7 +206,8 @@ def main():
                 cap = (msg.get('caption') or '').strip()
                 try:
                     if photo:
-                        set_photo(meta, stem, tg_file(photo['file_id']), cap); done.append('ছবি')
+                        w = set_photo(meta, stem, tg_file(photo['file_id']), cap); done.append('ছবি')
+                        if w: soft('sendMessage', chat_id=CHAT, text=w, reply_to_message_id=msg['message_id'])
                     elif video:
                         if int(video.get('file_size') or 0) > 20 * 1024 * 1024:
                             api('sendMessage', chat_id=CHAT, reply_to_message_id=msg['message_id'],

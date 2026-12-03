@@ -266,6 +266,9 @@ def related(a, arts):
         if x['id'] not in seen: seen.add(x['id']); out.append(x)
     return out[:6]
 
+# শুধু আন্তর্জাতিক সংবাদমাধ্যমের নাম পাতায় দেখানো হয় (দেশি সূত্র সম্পাদকের জন্য ফাইলে থাকে)
+INTL = re.compile(r'cnn|al ?jazeera|আল জাজিরা|bbc|বিবিসি|reuters|রয়টার্স|\bap\b|associated press|এপি|afp|এএফপি|guardian|গার্ডিয়ান|new york times|nytimes|নিউইয়র্ক টাইমস|washington post|bloomberg|ব্লুমবার্গ|dw\.com|ডয়চে ভেলে|anadolu|আনাদোলু|xinhua|সিনহুয়া|times of india|ndtv|the hindu|dawn\.com|সিএনএন', re.I)
+
 def build_article(a, arts, popular):
     c = CAT[a['category']]; au = AUTH[a['author']]
     upd = f' <span class="upd">· হালনাগাদ: {time_tag(a["updated"])}</span>' if a.get('updated') and a['updated'] > a['published'] + dt.timedelta(minutes=5) else ''
@@ -284,9 +287,11 @@ def build_article(a, arts, popular):
     if a.get('corrections'):
         corr = '<aside class="correction"><h2>সংশোধনী</h2>' + ''.join(f'<p><time>{bn_full(to_dt(x["time"]))}</time> — {esc(x["text"])}</p>' for x in a['corrections']) + '<p class="fine">ভুল চোখে পড়লে <a href="/contact/#correction">জানান</a>।</p></aside>'
     src = ''
-    if a.get('sources'):
-        src = '<aside class="sources"><h2>তথ্যসূত্র</h2><ul>' + ''.join(f'<li>{f"<a href={esc(s.get("url"))} rel=nofollow target=_blank>" if s.get("url") else ""}{esc(s.get("title", s.get("url","")))}{"</a>" if s.get("url") else ""}</li>' for s in a['sources']) + '</ul></aside>'
-    ai = '<p class="aiflag">এই প্রতিবেদন তৈরিতে AI-এর সহায়তা নেওয়া হয়েছে; প্রকাশের আগে সম্পাদক তথ্য যাচাই করেছেন। <a href="/ai-policy/">আমাদের AI নীতি</a></p>' if a.get('ai_assisted') else ''
+    intl = [s for s in (a.get('sources') or []) if s.get('credit') or INTL.search(f"{s.get('title','')} {s.get('url','')}")]
+    if intl:
+        src = '<aside class="sources"><h2>তথ্যসূত্র</h2><ul>' + ''.join(f'<li>{f"<a href={esc(s.get("url"))} rel=nofollow target=_blank>" if s.get("url") else ""}{esc(s.get("title", s.get("url","")))}{"</a>" if s.get("url") else ""}</li>' for s in intl) + '</ul></aside>'
+    ai = ''  # মালিকের সিদ্ধান্ত: পাতায় AI-চিহ্ন দেখানো হবে না
+    _ai_old = '<p class="aiflag">এই প্রতিবেদন তৈরিতে AI-এর সহায়তা নেওয়া হয়েছে; প্রকাশের আগে সম্পাদক তথ্য যাচাই করেছেন। <a href="/ai-policy/">আমাদের AI নীতি</a></p>' if a.get('ai_assisted') else ''
     tags = ''.join(f'<a href="/tag/{quote(t)}/">{esc(t)}</a>' for t in a['tags'])
     rel = related(a, arts)
     more = [x for x in arts if x['id'] != a['id'] and x not in rel][:8]

@@ -20,9 +20,16 @@ UA = 'Mozilla/5.0 (compatible; SomoyrekhaNewsBot/1.0; +https://somoyrekhabd.com)
 CATS = ['national', 'politics', 'economy', 'country', 'international', 'sports', 'entertainment', 'technology',
         'education', 'health', 'law', 'environment', 'probash', 'religion', 'lifestyle', 'jobs', 'feature']
 LISTS = ['https://www.thedailystar.net/news/bangladesh', 'https://www.thedailystar.net/business',
-         'https://www.thedailystar.net/sports', 'https://www.thedailystar.net/news/world', 'https://bdnews24.com/']
+         'https://www.thedailystar.net/sports', 'https://www.thedailystar.net/news/world', 'https://bdnews24.com/',
+         'https://www.aljazeera.com/news/', 'https://www.bbc.com/news/world']
+INTL_NAMES = {'aljazeera.com': 'আল জাজিরা', 'bbc.com': 'বিবিসি', 'bbc.co.uk': 'বিবিসি', 'cnn.com': 'সিএনএন', 'reuters.com': 'রয়টার্স'}
+FALLBACK_IMG = {'national': 'Dhaka city skyline', 'politics': 'Jatiya Sangsad Bhaban', 'economy': 'Bangladesh Bank building',
+                'sports': 'Sher-e-Bangla National Cricket Stadium', 'international': 'United Nations headquarters', 'country': 'Bangladesh village',
+                'technology': 'smartphone', 'education': 'University of Dhaka', 'health': 'hospital Bangladesh', 'law': 'Supreme Court of Bangladesh',
+                'environment': 'Sundarbans', 'entertainment': 'cinema hall', 'probash': 'Hazrat Shahjalal International Airport'}
 MAX_DRAFTS = int(os.environ.get('AUTO_NEWS_MAX', '3'))
 START = time.time()
+CHECKED = False   # শেষ ছবিটা AI দেখতে পেরেছে কি না (মুখ ঝাপসার জন্য)
 BUDGET = 14 * 60   # এর বেশি সময় লাগলে যা হয়েছে তা রেখে থামে
 def late(): return time.time() - START > BUDGET
 
@@ -87,18 +94,23 @@ def gemini(parts, tries=2):
 
 # ---------- খবরের লিংক ও লেখা ----------
 def links():
-    out = []
+    per = []
     for u in LISTS:
-        h = get(u) or ''
+        h = get(u) or ''; out = []
         if 'thedailystar' in u:
-            for m in re.finditer(r'href="(/(?:news|business|sports|tech-startup|environment|health|entertainment)[^"#?]*?-\d{6,})"', h):
-                out.append('https://www.thedailystar.net' + m.group(1))
+            out = ['https://www.thedailystar.net' + x for x in re.findall(r'href="(/(?:news|business|sports|tech-startup|environment|health|entertainment)[^"#?]*?-\d{6,})"', h)]
+        elif 'aljazeera' in u:
+            out = ['https://www.aljazeera.com' + x for x in re.findall(r'href="(/news/20\d\d/\d{1,2}/\d{1,2}/[a-z0-9\-]+)"', h)]
+        elif 'bbc.com' in u:
+            out = ['https://www.bbc.com' + x for x in re.findall(r'href="(/news/articles/c[a-z0-9]{8,14})"', h)]
         else:
-            for m in re.finditer(r'href="((?:https://bdnews24\.com)?/(?!topic|tag|author|media)[a-z\-]+(?:/[a-z\-]+)?/[a-z0-9]{8,12})"', h):
-                out.append(('https://bdnews24.com' if m.group(1).startswith('/') else '') + m.group(1))
-    seen, res = set(), []
-    for x in out:
-        if x not in seen: seen.add(x); res.append(x)
+            for x in re.findall(r'href="((?:https://bdnews24\.com)?/(?!topic|tag|author|media)[a-z\-]+(?:/[a-z\-]+)?/[a-z0-9]{8,12})"', h):
+                out.append(('https://bdnews24.com' if x.startswith('/') else '') + x)
+        per.append(list(dict.fromkeys(out))[:12])
+    res = []   # সব সাইট থেকে পালা করে
+    for i in range(12):
+        for lst in per:
+            if i < len(lst) and lst[i] not in res: res.append(lst[i])
     return res[:60]
 
 
@@ -154,7 +166,8 @@ def polish(im, title, strict=True):
         'JSON দাও: {"suitable": true/false (খবরের সঙ্গে মানানসই, রক্তাক্ত/অশালীন/ভয়ের নয়, লেখা-ভরা পোস্টার নয়), '
         '"women_faces": [[ymin,xmin,ymax,xmax], ...] (ছবিতে নারী বা মেয়েদের চেনা যায় এমন প্রতিটি মুখের বাক্স, ০-১০০০ মাপে; না থাকলে খালি), '
         '"focus_y": 0-1000 (ছবির মূল বিষয়ের উল্লম্ব কেন্দ্র)}' % title)},
-        {'inline_data': {'mime_type': 'image/jpeg', 'data': base64.b64encode(buf.getvalue()).decode()}}]) or {}
+        {'inline_data': {'mime_type': 'image/jpeg', 'data': base64.b64encode(buf.getvalue()).decode()}}])
+    global CHECKED; CHECKED = chk is not None; chk = chk or {}
     if strict and not chk.get('suitable'): return None
     W, H = im.size
     for box in chk.get('women_faces') or []:
@@ -218,6 +231,7 @@ JSON দাও:
  "location": "ঘটনার স্থান (যেমন ঢাকা) বা খালি",
  "body": "১৮০-৩৫০ শব্দের খবর, মার্কডাউনে; ২-৩টা '## উপশিরোনাম' দিতে পারো; প্রথম অনুচ্ছেদে কে-কী-কোথায়-কখন; সূত্রের কথা প্রয়োজনমতো উল্লেখ করো",
  "image_query": "উইকিমিডিয়া কমন্সে খোঁজার ইংরেজি শব্দ (৩-৬ শব্দ) — ঘটনাস্থল, ভবন, প্রতিষ্ঠান, বস্তু বা প্রতীক; সম্ভব হলে মানুষের মুখ নয়; বাংলাদেশের খবরে 'Bangladesh' যোগ করো; পরিচিত ব্যক্তির খবরে ব্যক্তির নাম দিতে পারো",
+ "image_query_2": "আরেকটা, আরও সাধারণ ইংরেজি খোঁজার শব্দ (যেমন শহর বা প্রতিষ্ঠানের নাম)",
  "image_caption": "ছবির বাংলা ক্যাপশন (প্রতীকী/পুরোনো হলে '(ফাইল ছবি)' বা '(প্রতীকী ছবি)' যোগ করো)",
  "image_alt": "ছবির সংক্ষিপ্ত বর্ণনা"}}'''
     return gemini([{'text': prompt}])
@@ -264,7 +278,11 @@ def main():
             if not s or s.get('skip') or not s.get('title') or not s.get('body'): continue
             cat = s.get('category') if s.get('category') in CATS else 'national'
             slug = f'{cat}-{made+1}-{NOW:%H%M}'
-            img, c = make_image(commons(s.get('image_query') or a['title']), s, slug)
+            img, c = None, None
+            for q in [s.get('image_query'), s.get('image_query_2'), FALLBACK_IMG.get(cat), 'Bangladesh']:
+                if q and not img and not late(): img, c = make_image(commons(q), s, slug)
+            if not img:
+                print('ছবি পাওয়া গেল না, খসড়া বাদ:', s['title']); continue
             m = {'title': s['title'].strip(), 'summary': s.get('summary', '').strip(), 'category': cat,
                  'tags': [t for t in s.get('tags', []) if isinstance(t, str)][:5], 'author': 'desk'}
             if s.get('location'): m['location'] = s['location']
@@ -272,14 +290,16 @@ def main():
             if img:
                 m.update({'image': img, 'image_alt': s.get('image_alt', ''), 'image_caption': s.get('image_caption', ''),
                           'image_credit': f"{c['artist']} / উইকিমিডিয়া কমন্স ({c['license']})"})
-            m['sources'] = [{'title': a['source'], 'url': a['url']}]
+            host = re.sub(r'^www\.', '', urllib.parse.urlparse(a['url']).netloc)
+            m['sources'] = [{'title': INTL_NAMES.get(host, a['source']), 'url': a['url']} | ({'credit': True} if host in INTL_NAMES else {})]
             name = f'{NOW:%Y%m%d-%H%M}{made:02d}-{cat}.md'
             (ROOT / 'drafts').mkdir(exist_ok=True)
             (ROOT / 'drafts' / name).write_text('---\n' + yaml.safe_dump(m, allow_unicode=True, sort_keys=False, width=1000) + '---\n' + s['body'].strip() + '\n', encoding='utf-8')
             existing.insert(0, m['title']); made += 1
             print('খসড়া:', name, '|', m['title'], '| ছবি:', 'আছে' if img else 'নেই')
     st['seen'] = list(seen)[-800:]
-    st['last_run'] = NOW.isoformat(timespec='minutes')
+    st['last_try'] = NOW.isoformat(timespec='minutes')
+    if made: st['last_run'] = NOW.isoformat(timespec='minutes')   # কিছু না পেলে লিসেনার ২০ মিনিট পর আবার চালাবে
     STATE_F.parent.mkdir(exist_ok=True)
     STATE_F.write_text(json.dumps(st, ensure_ascii=False, indent=1))
     print('মোট নতুন খসড়া:', made)
