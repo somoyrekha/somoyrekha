@@ -325,7 +325,7 @@ def build_article(a, arts, popular):
 <nav class="crumbs" aria-label="অবস্থান"><a href="/">প্রথম পাতা</a> › <a href="/{c["slug"]}/">{esc(c["name"])}</a></nav>
 <header class="ah">{'<span class="flag">ব্রেকিং</span>' if a.get('breaking') else ''}<h1>{esc(a["title"])}</h1>{f'<p class="dek">{esc(a["summary"])}</p>' if a.get('summary') else ''}
 <div class="byline"><a class="who" href="/author/{au["slug"]}/"><img src="{esc(au.get("photo") or "/assets/img/author-default.svg")}" alt="" width="44" height="44"><span><b>{esc(au["name"])}</b><small>{esc(au.get("role",""))}</small></span></a>
-<span class="when">প্রকাশ: {time_tag(a["published"])}{upd}<br><small>পড়তে লাগবে {bn(a["read"])} মিনিট</small></span></div>
+<span class="when">প্রকাশ: {time_tag(a["published"])}{upd}</span></div>
 <div class="tools">{share(a)}<div class="fs" aria-label="লেখার আকার"><button data-fs="-1" aria-label="লেখা ছোট">অ−</button><button data-fs="1" aria-label="লেখা বড়">অ+</button></div></div></header>
 {hero}{live}<div class="body">{body_html}</div>{corr}{src}{ai}
 {f'<div class="tags">{tags}</div>' if tags else ''}<div class="endshare"><b>খবরটি শেয়ার করুন</b>{share(a)}</div>
