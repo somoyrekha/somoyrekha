@@ -403,7 +403,10 @@ def build_feeds(arts):
     # টিকার ও অ্যাপের জন্য JSON (পাতা ক্যাশে থাকলেও সর্বশেষ দেখায়)
     br = rj('data/breaking.json', {'items': []})
     items = [x for x in br.get('items', []) if not x.get('until') or to_dt(x['until']) > NOW]
-    items += [{'text': a['title'], 'url': a['url']} for a in arts if a.get('breaking') and a['published'] > NOW - dt.timedelta(hours=int(SITE.get('breaking_hours', 6)))]
+    cleared = to_dt(br['cleared']) if br.get('cleared') else None   # টেলিগ্রামে /clear দিলে আগের 🔴 খবরও টিকার থেকে সরে
+    bh = dt.timedelta(hours=int(SITE.get('breaking_hours', 6)))
+    items += [{'text': a['title'], 'url': a['url'], 'until': (a['published'] + bh).isoformat()} for a in arts
+              if a.get('breaking') and a['published'] > NOW - bh and not (cleared and a['published'] <= cleared)]
     write('/data/breaking.json', json.dumps({'items': items, 'built': NOW.isoformat()}, ensure_ascii=False))
     write('/data/latest.json', json.dumps([{'t': a['title'], 'u': a['url'], 'd': a['published'].isoformat()} for a in arts[:20]], ensure_ascii=False))
 

@@ -324,11 +324,11 @@ def main():
             br = json.loads((ROOT / 'data/breaking.json').read_text(encoding='utf-8'))
             br.setdefault('items', []).insert(0, {'text': text[10:].strip(), 'until': (NOW + dt.timedelta(hours=3)).isoformat(timespec='minutes')})
             (ROOT / 'data/breaking.json').write_text(json.dumps(br, ensure_ascii=False, indent=2), encoding='utf-8'); changed = True
-            api('sendMessage', chat_id=CHAT, text='🔴 টিকারে যোগ হলো (৩ ঘণ্টা)।'); continue
+            api('sendMessage', chat_id=CHAT, text='🔴 টিকারে যোগ হলো — ৩ ঘণ্টা চলবে, তারপর নিজে সরে যাবে। আগের লাইনগুলোও পাশাপাশি চলবে। সব সরাতে /clear'); continue
         if text == '/clear':
-            br = json.loads((ROOT / 'data/breaking.json').read_text(encoding='utf-8')); br['items'] = []
+            br = json.loads((ROOT / 'data/breaking.json').read_text(encoding='utf-8')); br['items'] = []; br['cleared'] = NOW.isoformat(timespec='minutes')
             (ROOT / 'data/breaking.json').write_text(json.dumps(br, ensure_ascii=False, indent=2), encoding='utf-8'); changed = True
-            api('sendMessage', chat_id=CHAT, text='টিকার খালি করা হলো।'); continue
+            api('sendMessage', chat_id=CHAT, text='টিকার খালি করা হলো (লেখা লাইন আর 🔴 খবর — দুটোই)। কয়েক মিনিটে সাইটে দেখাবে।'); continue
         rep = msg.get('reply_to_message')
         if rep:
             name = next((n for n, mid in sent.items() if mid == rep['message_id']), None) or ids.get(str(rep['message_id']))

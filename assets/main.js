@@ -33,7 +33,8 @@ const mb=$('[data-more]');if(mb){mb.onclick=e=>{e.stopPropagation();const p=mb.p
 $$('[data-tabs]').forEach(b=>$$('[data-tab]',b).forEach(t=>t.onclick=()=>{$$('[data-tab]',b).forEach(x=>x.setAttribute('aria-selected',x===t));$$('[data-pane]',b).forEach(p=>p.hidden=p.dataset.pane!==t.dataset.tab)}));
 // ব্রেকিং টিকার (প্রতি মিনিটে নতুন করে দেখে)
 async function ticker(){try{const r=await fetch(L('/data/breaking.json')+'?t='+Math.floor(Date.now()/60000));const j=await r.json();const box=$('[data-ticker]');if(!box)return;
- if(!j.items||!j.items.length){box.hidden=true;return}
+ j.items=(j.items||[]).filter(i=>!i.until||new Date(i.until)>new Date());   // সময় শেষ হলে নিজে সরে
+ if(!j.items.length){box.hidden=true;return}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const html=j.items.map(i=>i.url?`<a href="${esc(L(i.url))}">${esc(i.text)}</a>`:`<span>${esc(i.text)}</span>`).join('');
  const tk=$('.tkin',box);if(tk.dataset.h!==html){tk.innerHTML=html;tk.dataset.h=html;tk.style.setProperty('--dur',Math.max(25,j.items.reduce((a,i)=>a+i.text.length,0)/5)+'s')}box.hidden=false}catch(e){}}
