@@ -1,6 +1,12 @@
 {
  "offset": 241799751,
- "sent": {},
+ "sent": {
+  "20261203-072600-international.md": 22,
+  "20261203-072601-national.md": 23
+ },
  "last_build": "2026-12-03T02:19+06:00",
- "ids": {}
+ "ids": {
+  "22": "20261203-072600-international.md",
+  "23": "20261203-072601-national.md"
+ }
 }
