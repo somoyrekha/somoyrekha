@@ -181,7 +181,7 @@ def header(active=''):
 <nav class="nav" aria-label="বিভাগ"><div class="wrap"><ul><li><a href="/"{" aria-current=page" if active=="home" else ""}>প্রথম পাতা</a></li>{nav}<li class="morenav"><button aria-expanded="false" data-more>আরও</button><ul>{more}<li><a href="/latest/">সর্বশেষ</a></li><li><a href="/archive/">আর্কাইভ</a></li></ul></li></ul></div></nav></div>
 <div class="ticker" data-ticker hidden><div class="wrap"><b>ব্রেকিং</b><div class="tk"><div class="tkin"></div></div></div></div>'''
 TRUST = [('about', 'আমাদের সম্পর্কে'), ('team', 'সম্পাদকীয় দল'), ('contact', 'যোগাযোগ'), ('ethics', 'সম্পাদকীয় ও নৈতিকতা নীতি'),
-         ('corrections', 'সংশোধনী'), ('fact-check', 'তথ্য যাচাই নীতি'), ('ai-policy', 'AI ব্যবহারের নীতি'),
+         ('corrections', 'সংশোধনী'), ('fact-check', 'তথ্য যাচাই নীতি'),
          ('ownership', 'মালিকানা ও আয়'), ('advertise', 'বিজ্ঞাপন'), ('privacy', 'গোপনীয়তা নীতি'), ('terms', 'ব্যবহারের শর্ত')]
 def footer():
     cats = ''.join(f'<li><a href="/{c["slug"]}/">{esc(c["name"])}</a></li>' for c in CATS)
@@ -304,7 +304,6 @@ def build_article(a, arts, popular):
     if intl:
         src = '<aside class="sources"><h2>তথ্যসূত্র</h2><ul>' + ''.join(f'<li>{f"<a href={esc(s.get("url"))} rel=nofollow target=_blank>" if s.get("url") else ""}{esc(s.get("title", s.get("url","")))}{"</a>" if s.get("url") else ""}</li>' for s in intl) + '</ul></aside>'
     ai = ''  # মালিকের সিদ্ধান্ত: পাতায় AI-চিহ্ন দেখানো হবে না
-    _ai_old = '<p class="aiflag">এই প্রতিবেদন তৈরিতে AI-এর সহায়তা নেওয়া হয়েছে; প্রকাশের আগে সম্পাদক তথ্য যাচাই করেছেন। <a href="/ai-policy/">আমাদের AI নীতি</a></p>' if a.get('ai_assisted') else ''
     tags = ''.join(f'<a href="/tag/{quote(t)}/">{esc(t)}</a>' for t in a['tags'])
     rel = related(a, arts)
     more = [x for x in arts if x['id'] != a['id'] and x not in rel][:8]
