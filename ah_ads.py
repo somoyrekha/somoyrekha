@@ -138,3 +138,87 @@ def ah_ad(slot):
     if slot in ('billboard', 'leaderboard'):   # মোবাইলের জন্য আলাদা মাপ
         inner = f'<span class="ahm-d">{inner}</span><span class="ahm-m">{svg(slot + "_m", anim)}</span>'
     return f'<a class="ahm ahm-{slot}{" ahm-anim" if anim else ""}" href="{WA}" target="_blank" rel="sponsored noopener">{inner}</a>'
+
+
+# ---------- সময়রেখার নিজের বিজ্ঞাপন ("এখানে বিজ্ঞাপন দিন") — একই মানের, নিজের রঙে ----------
+NAVY, NAVY2, RED = '#0b2a4a', '#14385f', '#e63946'
+SR_PHONE = '01760-657025'
+
+
+def _sr_bg(W, H, uid, cx, cy, r):
+    return (f'<defs><linearGradient id="srg{uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{NAVY2}"/><stop offset="1" stop-color="#061a30"/></linearGradient>'
+            f'<radialGradient id="srr{uid}"><stop offset="0" stop-color="{RED}" stop-opacity=".55"/><stop offset="1" stop-color="{RED}" stop-opacity="0"/></radialGradient></defs>'
+            f'<rect width="{W}" height="{H}" fill="url(#srg{uid})"/><circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#srr{uid})"/>')
+
+
+def _sr_cta(x, y, w, h, text, sub=None):
+    t = f'<text x="{x + w/2}" y="{y + h*0.47 if sub else y + h*0.64}" font-size="{h*0.36 if sub else h*0.42}" text-anchor="middle" font-weight="700" fill="#fff">{text}</text>'
+    if sub: t += f'<text x="{x + w/2}" y="{y + h*0.82}" font-size="{h*0.26}" text-anchor="middle" fill="#fff" font-weight="600" font-family="Poppins,system-ui,sans-serif" letter-spacing=".5">{sub}</text>'
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h/2}" fill="{RED}"/>{t}'
+
+
+def _sr_logo(x, y, s):
+    return (f'<image href="/favicon.svg" x="{x}" y="{y}" width="{s}" height="{s}"/>'
+            f'<text x="{x + s*1.25}" y="{y + s*0.78}" font-size="{s*0.82}" font-weight="700" fill="#fff">সময়রেখা</text>')
+
+
+def _news_stack(x, y, s):
+    """ছোট খবরের কার্ডের স্তূপ — 'এখানে আপনার বিজ্ঞাপন' জায়গাটা লাল দাগে দেখানো"""
+    w, h = 190 * s, 150 * s
+    g = f'<g transform="translate({x} {y})">'
+    g += f'<rect x="{14*s}" y="{-12*s}" width="{w}" height="{h}" rx="{10*s}" fill="#fff" opacity=".18"/>'
+    g += f'<rect width="{w}" height="{h}" rx="{10*s}" fill="#fff"/>'
+    g += f'<rect x="{12*s}" y="{12*s}" width="{w-24*s}" height="{10*s}" rx="{5*s}" fill="#CBD5E1"/>'
+    g += f'<rect x="{12*s}" y="{28*s}" width="{(w-24*s)*0.6}" height="{8*s}" rx="{4*s}" fill="#E2E8F0"/>'
+    g += f'<rect x="{12*s}" y="{48*s}" width="{w-24*s}" height="{62*s}" rx="{6*s}" fill="#FEF2F2" stroke="{RED}" stroke-width="{2*s}" stroke-dasharray="{6*s} {4*s}"/>'
+    g += f'<text x="{w/2}" y="{84*s}" font-size="{14*s}" text-anchor="middle" font-weight="700" fill="{RED}">আপনার বিজ্ঞাপন</text>'
+    g += f'<rect x="{12*s}" y="{120*s}" width="{w-24*s}" height="{8*s}" rx="{4*s}" fill="#E2E8F0"/>'
+    g += f'<rect x="{12*s}" y="{134*s}" width="{(w-24*s)*0.7}" height="{8*s}" rx="{4*s}" fill="#E2E8F0"/>'
+    return g + '</g>'
+
+
+def house_svg(kind):
+    uid = f'sr{kind}{next(_N)}'
+    if kind == 'billboard':
+        W, H = 970, 250
+        body = (_sr_bg(W, H, uid, 820, 140, 260) + _sr_logo(40, 26, 34)
+                + f'<text x="40" y="112" font-size="40" font-weight="700" fill="#fff">আপনার ব্যবসার কথা পৌঁছে দিন <tspan fill="#ffb4ba">পাঠকের কাছে</tspan></text>'
+                + f'<text x="40" y="148" font-size="17" fill="#CBD5E1">সময়রেখায় বিজ্ঞাপন দিন — ব্যানার, পাশের বিজ্ঞাপন, স্পন্সর খবর</text>'
+                + _sr_cta(40, 170, 250, 54, 'বিজ্ঞাপনের জন্য যোগাযোগ', SR_PHONE) + _news_stack(720, 55, 1.05))
+    elif kind == 'billboard_m' or kind == 'rect':
+        W, H = 300, 250
+        body = (_sr_bg(W, H, uid, 260, 60, 170) + _sr_logo(18, 16, 24)
+                + f'<text x="18" y="86" font-size="23" font-weight="700" fill="#fff">আপনার বিজ্ঞাপন</text>'
+                + f'<text x="18" y="118" font-size="23" font-weight="700" fill="#ffb4ba">এখানে দিন</text>'
+                + f'<text x="18" y="146" font-size="12.5" fill="#CBD5E1">সময়রেখার পাঠকের কাছে পৌঁছান</text>'
+                + _news_stack(196, 132, 0.5) + _sr_cta(18, 188, 170, 46, 'যোগাযোগ করুন', SR_PHONE))
+    elif kind == 'leaderboard':
+        W, H = 728, 90
+        body = (_sr_bg(W, H, uid, 600, 40, 160) + f'<image href="/favicon.svg" x="18" y="21" width="48" height="48"/>'
+                + f'<text x="82" y="44" font-size="24" font-weight="700" fill="#fff">এখানে <tspan fill="#ffb4ba">আপনার বিজ্ঞাপন</tspan> দিন</text>'
+                + f'<text x="82" y="70" font-size="14" fill="#CBD5E1">সময়রেখা · ব্যানার, পাশের বিজ্ঞাপন, স্পন্সর খবর</text>'
+                + _sr_cta(530, 20, 182, 50, 'যোগাযোগ করুন', SR_PHONE))
+    elif kind == 'leaderboard_m':
+        W, H = 320, 100
+        body = (_sr_bg(W, H, uid, 280, 30, 110) + f'<image href="/favicon.svg" x="12" y="14" width="36" height="36"/>'
+                + f'<text x="58" y="32" font-size="16" font-weight="700" fill="#fff">এখানে আপনার</text>'
+                + f'<text x="58" y="54" font-size="16" font-weight="700" fill="#ffb4ba">বিজ্ঞাপন দিন</text>'
+                + f'<text x="12" y="84" font-size="11.5" fill="#CBD5E1">সময়রেখা</text>'
+                + _sr_cta(178, 30, 130, 40, 'যোগাযোগ', SR_PHONE))
+    else:  # half
+        W, H = 300, 600
+        body = (_sr_bg(W, H, uid, 150, 120, 240) + _sr_logo(24, 28, 30)
+                + f'<text x="24" y="130" font-size="32" font-weight="700" fill="#fff">আপনার</text>'
+                + f'<text x="24" y="172" font-size="32" font-weight="700" fill="#fff">ব্যবসার কথা</text>'
+                + f'<text x="24" y="214" font-size="32" font-weight="700" fill="#ffb4ba">পাঠকের কাছে</text>'
+                + f'<text x="24" y="250" font-size="14" fill="#CBD5E1">সময়রেখায় বিজ্ঞাপন দিন</text>'
+                + _news_stack(55, 300, 1.0) + _sr_cta(30, 520, 240, 56, 'বিজ্ঞাপনের জন্য যোগাযোগ', SR_PHONE))
+    return (f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="সময়রেখায় বিজ্ঞাপন দিন। যোগাযোগ {SR_PHONE}" '
+            f'font-family="UNB,\'Noto Sans Bengali\',sans-serif"><g clip-path="inset(0 round 8px)">{body}</g></svg>')
+
+
+def house_ad(slot):
+    inner = house_svg(slot)
+    if slot in ('billboard', 'leaderboard'):
+        inner = f'<span class="ahm-d">{inner}</span><span class="ahm-m">{house_svg(slot + "_m")}</span>'
+    return f'<a class="ahm ad-house ahm-{slot}" href="/advertise/" hidden>{inner}</a>'

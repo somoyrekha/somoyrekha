@@ -85,7 +85,7 @@ const fx=$('[data-fx]');if(fx){fetch('https://open.er-api.com/v6/latest/USD').th
   var today = new Date().toISOString().slice(0, 10);
   var slots = document.querySelectorAll('[data-rotate]');
   for (var i = 0; i < slots.length; i++) {
-    var s = slots[i], ah = s.querySelector('.ahm'), house = s.querySelector('.ad-house');
+    var s = slots[i], ah = s.querySelector('.ahm:not(.ad-house)'), house = s.querySelector('.ad-house');
     var paid = [].filter.call(s.querySelectorAll('.ad-paid'), function (a) { var u = a.getAttribute('data-until'); return !u || u >= today; });
     if (paid.length) { if (ah) ah.hidden = true; paid[Math.floor(Math.random() * paid.length)].hidden = false; continue; }
     if (i === 0 || Math.random() < 0.6) continue;

@@ -120,7 +120,7 @@ def tabs(latest, popular):
 <button role="tab" aria-selected="true" data-tab="0">সর্বশেষ</button><button role="tab" aria-selected="false" data-tab="1">জনপ্রিয়</button></div>
 <div class="tabpane" data-pane="0">{rail(latest)}</div><div class="tabpane" data-pane="1" hidden>{rail(popular, "জনপ্রিয়", "/popular/")}</div></section>'''
 ADS = rj('data/ads.json', {'items': []}).get('items', [])   # টেলিগ্রাম/CMS থেকে দেওয়া কোম্পানির বিজ্ঞাপন
-from ah_ads import ah_ad   # AH Marketing-এর বিজ্ঞাপন (ah_ads.py)
+from ah_ads import ah_ad, house_ad   # AH Marketing-এর বিজ্ঞাপন (ah_ads.py)
 def ad(slot):
     sizes = {'leaderboard': ('728x90', 'house-ad-leaderboard-728x90.png', 'house-ad-mobile-banner-320x100.png'),
              'billboard': ('970x250', 'house-ad-billboard-970x250.png', 'house-ad-medium-rectangle-300x250.png'),
@@ -129,7 +129,7 @@ def ad(slot):
     sz, big, small = sizes[slot]; w, h = sz.split('x')
     if not SITE.get('ads', True): return ''
     pic = f'<picture>{f"<source media=(max-width:760px) srcset=/assets/ads/{small}>" if small else ""}<img src="/assets/ads/{big}" width="{w}" height="{h}" alt="সময়রেখা-য় বিজ্ঞাপন দিন" loading="lazy"></picture>'
-    house = f'<a class="ad-house" href="/advertise/" hidden>{pic}</a>'
+    house = house_ad(slot)   # সময়রেখার নিজের বিজ্ঞাপন (SVG)
     paid = ''
     for x in ADS:
         if x.get('slot') not in (slot, 'all') or not x.get('file'): continue
